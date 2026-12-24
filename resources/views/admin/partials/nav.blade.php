@@ -1,4 +1,4 @@
-<div class="mb-6 flex items-center gap-1 border-b border-slate-200">
+<div class="flex items-center gap-1 border-b border-slate-200">
     <a href="{{ route('admin.tickets.index') }}" @class([
         '-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition',
         'border-blue-600 text-blue-700' => request()->routeIs('admin.tickets.*'),
