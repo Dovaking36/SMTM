@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Role;
 use App\Models\Ticket;
+use App\Models\TicketAttachment;
 use App\Models\TicketCategory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
@@ -14,8 +15,10 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TicketController extends Controller
 {
@@ -210,5 +213,48 @@ class TicketController extends Controller
         );
 
         return redirect()->route('tickets.show', $ticket);
+    }
+
+    public function storeAttachment(Request $request, Ticket $ticket): RedirectResponse
+    {
+        Gate::authorize('attach', $ticket);
+
+        $user = $request->user();
+
+        $data = $request->validate([
+            'attachments' => ['required', 'array', 'max:5'],
+            'attachments.*' => ['file', 'max:10240', 'mimes:jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip'],
+        ]);
+
+        foreach ($data['attachments'] as $file) {
+            $path = $file->store("tickets/{$ticket->id}", 'public');
+
+            $this->tickets->addAttachment($ticket, $user, [
+                'file_name' => $file->getClientOriginalName(),
+                'file_path' => $path,
+                'mime_type' => $file->getClientMimeType(),
+                'file_size' => $file->getSize(),
+            ]);
+        }
+
+        return redirect()
+            ->route('tickets.show', $ticket)
+            ->with('status', 'Файлы прикреплены.');
+    }
+
+    public function downloadAttachment(TicketAttachment $attachment): StreamedResponse
+    {
+        $ticket = $attachment->ticket;
+
+        Gate::authorize(
+            $attachment->comment?->is_internal === true ? 'viewInternal' : 'view',
+            $ticket,
+        );
+
+        if (! Storage::disk('public')->exists($attachment->file_path)) {
+            abort(404);
+        }
+
+        return Storage::disk('public')->download($attachment->file_path, $attachment->file_name);
     }
 }

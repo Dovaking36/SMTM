@@ -153,6 +153,46 @@
     @endcan
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-200 px-5 py-4 sm:px-7">
+            <h2 class="text-base font-semibold text-slate-900">Вложения</h2>
+            <p class="mt-0.5 text-xs text-slate-500">{{ $ticket->attachments->count() }} файлов</p>
+        </div>
+
+        <ul class="divide-y divide-slate-100 px-5 sm:px-7">
+            @forelse ($ticket->attachments as $attachment)
+                <li class="flex items-center gap-3 py-4">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="none">
+                            <path d="M12.5 6.5 9.75 9.25a2 2 0 1 0 2.83 2.83l3.5-3.5a4 4 0 0 0-5.66-5.66l-5 5a6 6 0 0 0 8.49 8.49l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <a href="{{ route('attachments.show', $attachment) }}" class="block truncate text-sm font-medium text-blue-700 hover:underline">{{ $attachment->file_name }}</a>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ $attachment->user?->name }} · {{ $attachment->created_at?->format('d.m.Y H:i') }}</p>
+                    </div>
+                    <span class="shrink-0 text-xs text-slate-400">{{ $attachment->file_size_human }}</span>
+                </li>
+            @empty
+                <li class="py-8 text-center text-sm text-slate-500">Вложений пока нет.</li>
+            @endforelse
+        </ul>
+
+        @can('attach', $ticket)
+            <form method="POST" action="{{ route('tickets.attachments.store', $ticket) }}" enctype="multipart/form-data" class="space-y-3 border-t border-slate-200 bg-slate-50/70 p-5 sm:p-7">
+                @csrf
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <label for="attachments" class="text-sm font-medium text-slate-700">Прикрепить файлы</label>
+                    <input id="attachments" name="attachments[]" type="file" multiple required class="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3.5 file:py-2 file:text-sm file:font-semibold file:text-blue-700 transition hover:file:bg-blue-100">
+                    <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Загрузить
+                    </button>
+                </div>
+                <p class="text-xs text-slate-400">До 5 файлов за раз, каждый не больше 10 МБ.</p>
+            </form>
+        @endcan
+    </section>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-7">
             <div>
                 <h2 class="text-base font-semibold text-slate-900">Комментарии</h2>

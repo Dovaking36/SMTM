@@ -47,4 +47,19 @@ class TicketAttachment extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function getFileSizeHumanAttribute(): string
+    {
+        $bytes = $this->file_size;
+
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1).' МБ';
+        }
+
+        if ($bytes >= 1024) {
+            return (string) round($bytes / 1024).' КБ';
+        }
+
+        return $bytes.' Б';
+    }
 }

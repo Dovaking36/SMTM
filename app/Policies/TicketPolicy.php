@@ -46,6 +46,11 @@ class TicketPolicy
         return $this->view($user, $ticket);
     }
 
+    public function attach(User $user, Ticket $ticket): bool
+    {
+        return $this->view($user, $ticket);
+    }
+
     public function viewInternal(User $user, Ticket $ticket): bool
     {
         return $this->sameCompany($user, $ticket) && $user->isStaff();
