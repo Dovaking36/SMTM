@@ -103,6 +103,9 @@ return new class extends Migration
         });
 
         Schema::table('ticket_categories', function (Blueprint $table): void {
+            $table->index('parent_id');
+        });
+        Schema::table('ticket_categories', function (Blueprint $table): void {
             $table->dropUnique('ticket_categories_parent_id_name_unique');
         });
         Schema::table('ticket_categories', function (Blueprint $table): void {
@@ -118,6 +121,12 @@ return new class extends Migration
             $table->unique(['company_id', 'serial_number']);
         });
 
+        Schema::table('tickets', function (Blueprint $table): void {
+            $table->index('status_id');
+            $table->index('assignee_id');
+            $table->index('requester_id');
+            $table->index('priority_id');
+        });
         Schema::table('tickets', function (Blueprint $table): void {
             $table->dropUnique('tickets_ticket_number_unique');
             $table->dropIndex('tickets_status_id_created_at_index');
@@ -150,6 +159,12 @@ return new class extends Migration
             $table->index(['requester_id', 'created_at']);
             $table->index(['priority_id', 'status_id']);
         });
+        Schema::table('tickets', function (Blueprint $table): void {
+            $table->dropIndex(['status_id']);
+            $table->dropIndex(['assignee_id']);
+            $table->dropIndex(['requester_id']);
+            $table->dropIndex(['priority_id']);
+        });
 
         Schema::table('assets', function (Blueprint $table): void {
             $table->dropUnique(['company_id', 'asset_tag']);
@@ -165,6 +180,9 @@ return new class extends Migration
         });
         Schema::table('ticket_categories', function (Blueprint $table): void {
             $table->unique(['parent_id', 'name']);
+        });
+        Schema::table('ticket_categories', function (Blueprint $table): void {
+            $table->dropIndex(['parent_id']);
         });
 
         Schema::table('ticket_priorities', function (Blueprint $table): void {
