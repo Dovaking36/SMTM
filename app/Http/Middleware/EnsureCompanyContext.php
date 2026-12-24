@@ -24,6 +24,10 @@ class EnsureCompanyContext
                 ->withErrors(['email' => 'Ваша учётная запись или компания неактивны.']);
         }
 
+        if ($user->isAppAdmin() && $request->is('admin*')) {
+            return $next($request);
+        }
+
         $context = app(CompanyContext::class);
         $context->set($user->company_id);
 

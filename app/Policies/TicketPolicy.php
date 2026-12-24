@@ -56,6 +56,16 @@ class TicketPolicy
         return $this->viewInternal($user, $ticket);
     }
 
+    public function viewAnyAllCompanies(User $user): bool
+    {
+        return $user->isAppAdmin();
+    }
+
+    public function viewAllCompanies(User $user, Ticket $ticket): bool
+    {
+        return $user->isAppAdmin();
+    }
+
     private function sameCompany(User $user, Ticket $ticket): bool
     {
         return (int) $ticket->company_id === (int) $user->company_id;

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\TicketController;
@@ -29,4 +30,8 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->name('companies.edit');
     Route::patch('/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
+
+    Route::redirect('/admin', '/admin/tickets');
+    Route::get('/admin/tickets', [AdminTicketController::class, 'index'])->name('admin.tickets.index');
+    Route::get('/admin/tickets/{ticket}', [AdminTicketController::class, 'show'])->name('admin.tickets.show');
 });
