@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ArticleStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class KnowledgeBaseArticle extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -23,6 +29,18 @@ class KnowledgeBaseArticle extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    #[Scope]
+    protected function published(Builder $query): void
+    {
+        $query->where('status', ArticleStatus::Published->value);
+    }
+
+    #[Scope]
+    protected function visibleToPublic(Builder $query): void
+    {
+        $query->where('status', ArticleStatus::Published->value)->where('is_public', true);
     }
 
     public function category(): BelongsTo

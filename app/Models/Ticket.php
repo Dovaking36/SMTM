@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Ticket extends Model
 {
+    use HasFactory;
+
     protected function casts(): array
     {
         return [
@@ -34,6 +39,30 @@ class Ticket extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        $query->whereHas('status', fn (Builder $statusQuery) => $statusQuery->where('is_closed', false));
+    }
+
+    #[Scope]
+    protected function assignedTo(Builder $query, User|int $user): void
+    {
+        $query->where('assignee_id', $user instanceof User ? $user->id : $user);
+    }
+
+    #[Scope]
+    protected function requestedBy(Builder $query, User|int $user): void
+    {
+        $query->where('requester_id', $user instanceof User ? $user->id : $user);
+    }
+
+    #[Scope]
+    protected function recent(Builder $query): void
+    {
+        $query->orderByDesc('created_at')->orderByDesc('id');
     }
 
     public function requester(): BelongsTo
