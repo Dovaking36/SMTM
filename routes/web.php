@@ -24,7 +24,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])
 
 Route::get('/account', function () {
     return view('account.no-company');
-})->middleware('auth')->name('account.no-company');
+})->middleware(['auth', 'tenant'])->name('account.no-company');
 
 Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
@@ -40,6 +40,7 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
     Route::get('/companies/create', [CompanyController::class, 'create'])->name('companies.create');
     Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
+    Route::get('/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->name('companies.edit');
     Route::patch('/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
 

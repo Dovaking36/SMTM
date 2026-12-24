@@ -46,6 +46,14 @@
                         ])>
                             Компании
                         </a>
+                    @elseif (auth()->user()->isCompanyAdmin())
+                        <a href="{{ route('companies.show', auth()->user()->company_id) }}" @class([
+                            'rounded-lg px-3 py-2 text-sm font-medium transition',
+                            'bg-blue-50 text-blue-700' => request()->routeIs('companies.show') || request()->routeIs('companies.edit') || request()->routeIs('companies.users'),
+                            'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! (request()->routeIs('companies.show') || request()->routeIs('companies.edit') || request()->routeIs('companies.users')),
+                        ])>
+                            Компания
+                        </a>
                     @endif
                 </nav>
 

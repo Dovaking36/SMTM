@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\CompanyContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,6 +23,10 @@ class EnsureCompanyContext
             return redirect()
                 ->route('login')
                 ->withErrors(['email' => 'Ваша учётная запись неактивна.']);
+        }
+
+        if ($user->isAppAdmin()) {
+            return $this->handleAppAdmin($request, $user, $next);
         }
 
         if ($user->company_id === null) {
@@ -52,10 +57,29 @@ class EnsureCompanyContext
                 ->withErrors(['email' => 'У вас нет доступа к выбранной компании.']);
         }
 
-        if ($user->isAppAdmin() && $request->is('admin*')) {
+        return $this->withCompanyContext($request, $user, $next);
+    }
+
+    /**
+     * App admins are unrestricted: they never need a company membership.
+     * Cross-company pages work without a company context, while ordinary
+     * company pages fall back to the admin panel when there is no company.
+     */
+    private function handleAppAdmin(Request $request, User $user, Closure $next): Response
+    {
+        if ($request->is('admin*') || $request->is('companies*') || $request->routeIs('company.switch')) {
             return $next($request);
         }
 
+        if ($user->company_id === null) {
+            return redirect()->route('admin.tickets.index');
+        }
+
+        return $this->withCompanyContext($request, $user, $next);
+    }
+
+    private function withCompanyContext(Request $request, User $user, Closure $next): Response
+    {
         $context = app(CompanyContext::class);
         $context->set($user->company_id);
 

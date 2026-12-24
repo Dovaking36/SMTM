@@ -12,6 +12,11 @@ class CompanyPolicy
         return $user->isAppAdmin();
     }
 
+    public function view(User $user, Company $company): bool
+    {
+        return $user->isAppAdmin() || $this->isCompanyAdminOf($user, $company);
+    }
+
     public function create(User $user): bool
     {
         return $user->isAppAdmin();
@@ -19,11 +24,18 @@ class CompanyPolicy
 
     public function update(User $user, Company $company): bool
     {
-        return $user->isAppAdmin();
+        return $user->isAppAdmin() || $this->isCompanyAdminOf($user, $company);
     }
 
     public function delete(User $user, Company $company): bool
     {
         return false;
+    }
+
+    private function isCompanyAdminOf(User $user, Company $company): bool
+    {
+        return $user->isCompanyAdmin()
+            && (int) $user->company_id === (int) $company->id
+            && $user->companies()->whereKey($company->id)->exists();
     }
 }

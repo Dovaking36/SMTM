@@ -101,8 +101,74 @@ class CompanyManagementTest extends TestCase
         $this->assertTrue($company->refresh()->is_active);
     }
 
+    public function test_app_admin_can_view_any_company_page(): void
+    {
+        $company = Company::factory()->create(['name' => 'Beta']);
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('companies.show', $company))
+            ->assertOk()
+            ->assertSee('Beta');
+    }
+
+    public function test_company_admin_can_view_own_company_page(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->get(route('companies.show', $company))
+            ->assertOk()
+            ->assertSee('SMTM')
+            ->assertSee('Участники');
+    }
+
+    public function test_company_admin_can_rename_own_company(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.update', $company), ['name' => 'SMTM Renamed'])
+            ->assertRedirect(route('companies.show', $company));
+
+        $this->assertSame('SMTM Renamed', $company->refresh()->name);
+    }
+
+    public function test_company_admin_cannot_view_or_edit_other_company(): void
+    {
+        $otherCompany = Company::factory()->create(['name' => 'Beta']);
+
+        $this->actingAs($this->companyAdmin())
+            ->get(route('companies.show', $otherCompany))
+            ->assertForbidden();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.update', $otherCompany), ['name' => 'Beta Hacked'])
+            ->assertForbidden();
+
+        $this->assertSame('Beta', $otherCompany->refresh()->name);
+    }
+
+    public function test_company_admin_cannot_deactivate_own_company(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.update', $company), [
+                'name' => 'SMTM',
+                'is_active' => '0',
+            ])
+            ->assertSessionHasErrors('is_active');
+
+        $this->assertTrue($company->refresh()->is_active);
+    }
+
     private function appAdmin(): User
     {
         return User::where('email', 'admin@example.com')->firstOrFail();
+    }
+
+    private function companyAdmin(): User
+    {
+        return User::where('email', 'company@example.com')->firstOrFail();
     }
 }

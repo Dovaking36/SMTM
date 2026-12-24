@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\CompanyContext;
 use App\Services\TicketService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AppAdminPanelTest extends TestCase
@@ -106,6 +107,51 @@ class AppAdminPanelTest extends TestCase
             ->assertOk()
             ->assertDontSee('ForeignOnly')
             ->assertSee('Closed');
+    }
+
+    public function test_app_admin_without_company_gets_admin_panel_after_login(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'root@example.com',
+            'password_hash' => Hash::make('password'),
+            'role_id' => Role::where('name', Role::APP_ADMIN)->value('id'),
+            'company_id' => null,
+            'is_active' => true,
+        ]);
+
+        $this->post(route('login.store'), [
+            'email' => 'root@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('tickets.index'));
+
+        $this->get(route('tickets.index'))
+            ->assertRedirect(route('admin.tickets.index'));
+
+        $this->get(route('account.no-company'))
+            ->assertRedirect(route('admin.tickets.index'));
+
+        $this->get(route('admin.tickets.index'))
+            ->assertOk();
+
+        $this->assertNotNull($admin->refresh()->last_login_at);
+    }
+
+    public function test_app_admin_without_company_can_manage_companies(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'root@example.com',
+            'role_id' => Role::where('name', Role::APP_ADMIN)->value('id'),
+            'company_id' => null,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('companies.index'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk();
     }
 
     private function appAdmin(): User

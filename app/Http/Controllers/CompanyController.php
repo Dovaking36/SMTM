@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Scopes\CompanyScope;
+use App\Models\Ticket;
 use App\Services\CompanyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,24 @@ class CompanyController extends Controller
             ->get();
 
         return view('companies.index', compact('companies'));
+    }
+
+    public function show(Company $company): View
+    {
+        Gate::authorize('view', $company);
+
+        $company->loadCount([
+            'members' => fn ($query) => $query->withoutGlobalScope(CompanyScope::class),
+            'tickets' => fn ($query) => $query->withoutGlobalScope(CompanyScope::class),
+        ]);
+
+        $openTicketsCount = Ticket::query()
+            ->withoutGlobalScope(CompanyScope::class)
+            ->where('company_id', $company->id)
+            ->whereHas('status', fn ($query) => $query->withoutGlobalScope(CompanyScope::class)->where('is_closed', false))
+            ->count();
+
+        return view('companies.show', compact('company', 'openTicketsCount'));
     }
 
     public function create(): View
@@ -78,6 +97,10 @@ class CompanyController extends Controller
             'is_active' => $isActive,
         ]);
 
-        return redirect()->route('companies.index')->with('status', 'Компания обновлена.');
+        $target = $request->user()->isAppAdmin()
+            ? route('companies.index')
+            : route('companies.show', $company);
+
+        return redirect()->to($target)->with('status', 'Компания обновлена.');
     }
 }

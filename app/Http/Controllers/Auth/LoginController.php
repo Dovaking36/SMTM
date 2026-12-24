@@ -49,7 +49,7 @@ class LoginController extends Controller
 
         $user = $request->user();
 
-        if ($user === null || ($user->company_id !== null && ! $user->company?->is_active)) {
+        if ($user === null || (! $user->isAppAdmin() && $user->company_id !== null && ! $user->company?->is_active)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -64,7 +64,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $users->recordLogin($user);
 
-        if ($user->company_id === null) {
+        if ($user->company_id === null && ! $user->isAppAdmin()) {
             return redirect()->route('account.no-company');
         }
 
