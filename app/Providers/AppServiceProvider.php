@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Company;
+use App\Models\KnowledgeBaseArticle;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Policies\CompanyPolicy;
+use App\Policies\KnowledgeBasePolicy;
 use App\Policies\TicketPolicy;
 use App\Policies\UserPolicy;
 use App\Services\CompanyContext;
@@ -30,5 +32,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Ticket::class, TicketPolicy::class);
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(KnowledgeBaseArticle::class, KnowledgeBasePolicy::class);
     }
 }

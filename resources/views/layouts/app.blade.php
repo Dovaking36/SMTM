@@ -43,6 +43,13 @@
                     ])>
                         Заявки
                     </a>
+                    <a href="{{ route('kb.index') }}" @class([
+                        'rounded-lg px-3 py-2 text-sm font-medium transition',
+                        'bg-blue-50 text-blue-700' => request()->routeIs('kb.*'),
+                        'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('kb.*'),
+                    ])>
+                        База знаний
+                    </a>
                     @if (auth()->user()->isAppAdmin())
                         <a href="{{ route('admin.tickets.index') }}" @class([
                             'rounded-lg px-3 py-2 text-sm font-medium transition',

@@ -9,6 +9,7 @@ use App\Http\Controllers\CompanyDepartmentController;
 use App\Http\Controllers\CompanyDictionaryController;
 use App\Http\Controllers\CompanySlaController;
 use App\Http\Controllers\CompanyUserController;
+use App\Http\Controllers\KnowledgeBaseController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,15 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::post('/tickets/{ticket}/comments', [TicketController::class, 'storeComment'])->name('tickets.comments');
     Route::post('/tickets/{ticket}/attachments', [TicketController::class, 'storeAttachment'])->name('tickets.attachments.store');
     Route::get('/attachments/{attachment}', [TicketController::class, 'downloadAttachment'])->name('attachments.show');
+
+    Route::get('/kb', [KnowledgeBaseController::class, 'index'])->name('kb.index');
+    Route::get('/kb/manage', [KnowledgeBaseController::class, 'manage'])->name('kb.manage');
+    Route::get('/kb/manage/create', [KnowledgeBaseController::class, 'create'])->name('kb.create');
+    Route::post('/kb/manage', [KnowledgeBaseController::class, 'store'])->name('kb.store');
+    Route::get('/kb/{article}', [KnowledgeBaseController::class, 'show'])->name('kb.show');
+    Route::get('/kb/{article}/edit', [KnowledgeBaseController::class, 'edit'])->name('kb.edit');
+    Route::patch('/kb/{article}', [KnowledgeBaseController::class, 'update'])->name('kb.update');
+    Route::patch('/kb/{article}/publish', [KnowledgeBaseController::class, 'publish'])->name('kb.publish');
 
     Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
     Route::get('/companies/create', [CompanyController::class, 'create'])->name('companies.create');
