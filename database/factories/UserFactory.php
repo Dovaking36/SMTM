@@ -40,4 +40,11 @@ class UserFactory extends Factory
             'is_active' => false,
         ]);
     }
+
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->companies()->attach($user->company_id);
+        });
+    }
 }

@@ -52,5 +52,32 @@
             </button>
         </div>
     </form>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+                <h2 class="text-sm font-semibold text-slate-900">Пользователи компании</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Добавьте пользователя по email — он сразу попадёт в компанию.</p>
+            </div>
+            <a href="{{ route('companies.users', $company) }}" class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700">
+                Список участников
+            </a>
+        </div>
+
+        <form method="POST" action="{{ route('companies.users.store', $company) }}" class="flex flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center">
+            @csrf
+            <div class="flex-1">
+                <label for="user-email" class="mb-1.5 block text-sm font-medium text-slate-700">Email пользователя</label>
+                <input id="user-email" name="email" type="email" value="{{ old('email') }}" required
+                       placeholder="user@example.com"
+                       class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+            </div>
+            <div class="sm:pt-6">
+                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 sm:w-auto">
+                    Добавить
+                </button>
+            </div>
+        </form>
+    </section>
 </div>
 @endsection

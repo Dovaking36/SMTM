@@ -53,7 +53,21 @@
                     <div class="hidden text-right sm:block">
                         <p class="max-w-44 truncate text-sm font-semibold text-slate-800">{{ auth()->user()->name }}</p>
                         <p class="text-xs text-slate-500">{{ auth()->user()->role?->label() }}</p>
+                        @if (auth()->user()->companies->count() > 1)
+                            <p class="mt-0.5 text-xs text-slate-400">Компания: {{ auth()->user()->company?->name }}</p>
+                        @endif
                     </div>
+                    @if (auth()->user()->companies->count() > 1)
+                        <form method="POST" action="{{ route('company.switch') }}" class="flex items-center">
+                            @csrf
+                            <select name="company_id" onchange="this.form.submit()" aria-label="Переключить компанию"
+                                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-medium text-slate-600 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+                                @foreach (auth()->user()->companies as $memberCompany)
+                                    <option value="{{ $memberCompany->id }}" @selected($memberCompany->id === auth()->user()->company_id)>{{ $memberCompany->name }}</option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">

@@ -24,6 +24,16 @@ class EnsureCompanyContext
                 ->withErrors(['email' => 'Ваша учётная запись или компания неактивны.']);
         }
 
+        if (! $user->companies()->whereKey($user->company_id)->exists()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'У вас нет доступа к выбранной компании.']);
+        }
+
         if ($user->isAppAdmin() && $request->is('admin*')) {
             return $next($request);
         }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,10 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->name('companies.edit');
     Route::patch('/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
+
+    Route::get('/companies/{company}/users', [CompanyUserController::class, 'index'])->name('companies.users');
+    Route::post('/companies/{company}/users', [CompanyUserController::class, 'store'])->name('companies.users.store');
+    Route::post('/company/switch', [CompanyUserController::class, 'switchCompany'])->name('company.switch');
 
     Route::redirect('/admin', '/admin/tickets');
     Route::get('/admin/tickets', [AdminTicketController::class, 'index'])->name('admin.tickets.index');

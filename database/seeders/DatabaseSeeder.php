@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             ['is_active' => true],
         );
 
-        app(CompanyContext::class)->run($company, function (): void {
+        app(CompanyContext::class)->run($company, function () use ($company): void {
             $statuses = [
                 ['name' => 'New', 'sort_order' => 1, 'is_closed' => false],
                 ['name' => 'Open', 'sort_order' => 2, 'is_closed' => false],
@@ -102,7 +102,7 @@ class DatabaseSeeder extends Seeder
             ];
 
             foreach ($accounts as $account) {
-                User::updateOrCreate(
+                $user = User::updateOrCreate(
                     ['email' => $account['email']],
                     [
                         'role_id' => Role::where('name', $account['role'])->value('id'),
@@ -111,6 +111,8 @@ class DatabaseSeeder extends Seeder
                         'is_active' => true,
                     ],
                 );
+
+                $user->companies()->syncWithoutDetaching([$company->id]);
             }
         });
     }

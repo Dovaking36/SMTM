@@ -28,7 +28,7 @@ class UserService
             Department::query()->findOrFail($data['department_id']);
         }
 
-        return User::query()->create([
+        $user = User::query()->create([
             'company_id' => $this->companyId(),
             'role_id' => $roleId,
             'department_id' => $data['department_id'] ?? null,
@@ -38,6 +38,10 @@ class UserService
             'phone' => $data['phone'] ?? null,
             'is_active' => $data['is_active'] ?? true,
         ]);
+
+        $user->companies()->attach($user->company_id);
+
+        return $user;
     }
 
     /**
