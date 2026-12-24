@@ -22,7 +22,8 @@ class RegistrationTest extends TestCase
     {
         $this->get('/register')
             ->assertOk()
-            ->assertSee('Регистрация');
+            ->assertSee('Регистрация')
+            ->assertSee('data-toggle-password');
     }
 
     public function test_guest_can_register_with_email_and_password(): void

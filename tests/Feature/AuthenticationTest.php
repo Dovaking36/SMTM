@@ -32,7 +32,8 @@ class AuthenticationTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('Вход')
-            ->assertSee('Email');
+            ->assertSee('Email')
+            ->assertSee('data-toggle-password');
     }
 
     public function test_user_can_login_and_logout(): void
