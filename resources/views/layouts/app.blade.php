@@ -1,45 +1,84 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SMTM — заявки</title>
+    <title>@yield('title', 'SMTM — Service Desk')</title>
     @vite(['resources/css/app.css'])
 </head>
-<body class="bg-gray-50 text-gray-900 font-sans">
-<div class="max-w-5xl mx-auto p-6">
-    <header class="flex items-center justify-between mb-6">
-        <a href="{{ route('tickets.index') }}" class="text-xl font-semibold">SMTM · Service Desk</a>
-        @auth
-            <div class="flex items-center gap-3 text-sm">
-                <span class="text-gray-600">{{ auth()->user()->name }} · {{ auth()->user()->role?->label() }}</span>
-                @if (auth()->user()->isAppAdmin())
-                    <a href="{{ route('companies.index') }}" class="text-blue-600 underline">Компании</a>
-                @endif
-                <a href="{{ route('tickets.create') }}" class="px-3 py-2 bg-blue-600 text-white rounded">+ Новая заявка</a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="px-3 py-2 border rounded">Выйти</button>
-                </form>
-            </div>
-        @endauth
+<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+<div class="min-h-screen">
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div class="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
+            <a href="{{ route('tickets.index') }}" class="flex shrink-0 items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                    <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                        <path d="M4.5 13.5v-2a7.5 7.5 0 0 1 15 0v2M4.5 13.5H7a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3v-1a2 2 0 0 1 1.5-2ZM19.5 13.5H17a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-1a2 2 0 0 0-1.5-2ZM19 19.5a4 4 0 0 1-4 2h-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <span>
+                    <span class="block text-sm font-bold tracking-tight text-slate-950">SMTM</span>
+                    <span class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Service Desk</span>
+                </span>
+            </a>
+
+            @auth
+                <nav aria-label="Основная навигация" class="order-3 flex w-full items-center gap-1 sm:order-none sm:w-auto">
+                    <a href="{{ route('tickets.index') }}" @class([
+                        'rounded-lg px-3 py-2 text-sm font-medium transition',
+                        'bg-blue-50 text-blue-700' => request()->routeIs('tickets.*'),
+                        'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('tickets.*'),
+                    ])>
+                        Заявки
+                    </a>
+                    @if (auth()->user()->isAppAdmin())
+                        <a href="{{ route('companies.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm font-medium transition',
+                            'bg-blue-50 text-blue-700' => request()->routeIs('companies.*'),
+                            'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('companies.*'),
+                        ])>
+                            Компании
+                        </a>
+                    @endif
+                </nav>
+
+                <div class="ml-auto flex items-center gap-3 sm:ml-0">
+                    <div class="hidden text-right sm:block">
+                        <p class="max-w-44 truncate text-sm font-semibold text-slate-800">{{ auth()->user()->name }}</p>
+                        <p class="text-xs text-slate-500">{{ auth()->user()->role?->label() }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                            Выйти
+                        </button>
+                    </form>
+                </div>
+            @endauth
+        </div>
     </header>
 
-    @if (session('status'))
-        <div class="mb-4 p-3 bg-green-100 border border-green-300 rounded text-sm">{{ session('status') }}</div>
-    @endif
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        @if (session('status'))
+            <div role="status" class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="none">
+                    <path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>{{ session('status') }}</span>
+            </div>
+        @endif
 
-    @if ($errors->any())
-        <div class="mb-4 p-3 bg-red-100 border border-red-300 rounded text-sm">
-            <ul class="list-disc pl-5">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+        @if ($errors->any())
+            <div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                <p class="font-semibold">Проверьте введённые данные</p>
+                <ul class="mt-2 list-inside list-disc space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-    <main>
         @yield('content')
     </main>
 </div>
