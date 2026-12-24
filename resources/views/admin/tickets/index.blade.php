@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
+@section('title', 'Все заявки · SMTM')
+
 @section('content')
+@include('admin.partials.nav')
+
 <h1 class="text-lg font-semibold mb-4">Все заявки</h1>
 
 <form method="GET" action="{{ route('admin.tickets.index') }}" class="bg-white border rounded p-4 mb-4 flex flex-wrap items-end gap-3 text-sm">

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
@@ -46,4 +47,6 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::redirect('/admin', '/admin/tickets');
     Route::get('/admin/tickets', [AdminTicketController::class, 'index'])->name('admin.tickets.index');
     Route::get('/admin/tickets/{ticket}', [AdminTicketController::class, 'show'])->name('admin.tickets.show');
+    Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
+    Route::patch('/admin/users/{user}', [AdminUserController::class, 'updateRole'])->name('admin.users.update');
 });
