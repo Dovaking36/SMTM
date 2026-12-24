@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\CompanyDepartmentController;
 use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,10 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/companies/{company}/users', [CompanyUserController::class, 'index'])->name('companies.users');
     Route::post('/companies/{company}/users', [CompanyUserController::class, 'store'])->name('companies.users.store');
     Route::post('/company/switch', [CompanyUserController::class, 'switchCompany'])->name('company.switch');
+
+    Route::get('/companies/{company}/departments', [CompanyDepartmentController::class, 'index'])->name('companies.departments');
+    Route::post('/companies/{company}/departments', [CompanyDepartmentController::class, 'store'])->name('companies.departments.store');
+    Route::patch('/companies/{company}/departments/{department}', [CompanyDepartmentController::class, 'update'])->name('companies.departments.update');
 
     Route::redirect('/admin', '/admin/tickets');
     Route::get('/admin/tickets', [AdminTicketController::class, 'index'])->name('admin.tickets.index');

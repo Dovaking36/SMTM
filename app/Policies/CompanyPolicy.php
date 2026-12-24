@@ -27,6 +27,11 @@ class CompanyPolicy
         return $user->isAppAdmin() || $this->isCompanyAdminOf($user, $company);
     }
 
+    public function manageDepartments(User $user, Company $company): bool
+    {
+        return $user->isAppAdmin() || $this->isCompanyAdminOf($user, $company);
+    }
+
     public function delete(User $user, Company $company): bool
     {
         return false;
