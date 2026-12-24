@@ -30,7 +30,7 @@ class ServiceDeskModelTest extends TestCase
         $this->seed();
         $this->useDefaultCompany();
 
-        $this->assertDatabaseCount('roles', 3);
+        $this->assertDatabaseCount('roles', 4);
         $this->assertDatabaseCount('ticket_statuses', 7);
         $this->assertDatabaseCount('ticket_priorities', 4);
         $this->assertDatabaseCount('ticket_categories', 6);

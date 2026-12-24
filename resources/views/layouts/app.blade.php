@@ -12,7 +12,7 @@
         <a href="{{ route('tickets.index') }}" class="text-xl font-semibold">SMTM · Service Desk</a>
         @auth
             <div class="flex items-center gap-3 text-sm">
-                <span class="text-gray-600">{{ auth()->user()->name }} · {{ auth()->user()->role?->name }}</span>
+                <span class="text-gray-600">{{ auth()->user()->name }} · {{ auth()->user()->role?->label() }}</span>
                 <a href="{{ route('tickets.create') }}" class="px-3 py-2 bg-blue-600 text-white rounded">+ Новая заявка</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

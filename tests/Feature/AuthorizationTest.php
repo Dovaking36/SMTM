@@ -190,17 +190,37 @@ class AuthorizationTest extends TestCase
             ->assertSee('История изменений');
     }
 
-    public function test_admin_can_manage_tickets(): void
+    public function test_company_admin_can_manage_tickets(): void
     {
         $requester = $this->requester();
-        $admin = $this->createUser(Role::ADMIN);
-        $ticket = $this->createTicket($requester, 'Тикет для админа');
+        $admin = User::where('email', 'company@example.com')->firstOrFail();
+        $ticket = $this->createTicket($requester, 'Тикет для админа компании');
         $open = TicketStatus::where('name', 'Open')->firstOrFail();
 
         $this->actingAs($admin)
             ->get(route('tickets.show', $ticket))
             ->assertOk()
-            ->assertSee('Тикет для админа');
+            ->assertSee('Тикет для админа компании');
+
+        $this->actingAs($admin)
+            ->patch(route('tickets.status', $ticket), ['status_id' => $open->id])
+            ->assertRedirect(route('tickets.show', $ticket));
+
+        $this->assertSame($open->id, $ticket->refresh()->status_id);
+    }
+
+    public function test_app_admin_can_manage_tickets(): void
+    {
+        $requester = $this->requester();
+        $admin = User::where('email', 'admin@example.com')->firstOrFail();
+        $ticket = $this->createTicket($requester, 'Тикет для админа приложения');
+        $open = TicketStatus::where('name', 'Open')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('tickets.show', $ticket))
+            ->assertOk()
+            ->assertSee('Тикет для админа приложения')
+            ->assertSee('История изменений');
 
         $this->actingAs($admin)
             ->patch(route('tickets.status', $ticket), ['status_id' => $open->id])

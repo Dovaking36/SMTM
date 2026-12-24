@@ -99,11 +99,11 @@ class ServiceLayerTest extends TestCase
 
         $user = $service->deactivate($user);
         $this->assertFalse($user->is_active);
-        $this->assertSame(2, User::active()->count());
+        $this->assertSame(4, User::active()->count());
 
         $user = $service->activate($user);
         $this->assertTrue($user->is_active);
-        $this->assertSame(3, User::active()->count());
+        $this->assertSame(5, User::active()->count());
 
         $user = $service->recordLogin($user);
         $this->assertNotNull($user->last_login_at);

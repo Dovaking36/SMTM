@@ -11,9 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'description'])]
 class Role extends Model
 {
+    public const APP_ADMIN = 'app_admin';
+
     public const ADMIN = 'admin';
 
-    public const AGENT = 'agent';
+    public const EMPLOYEE = 'employee';
 
     public const USER = 'user';
 
@@ -27,6 +29,11 @@ class Role extends Model
         return [
             'created_at' => 'datetime',
         ];
+    }
+
+    public function label(): string
+    {
+        return $this->description ?? $this->name;
     }
 
     public function users(): HasMany

@@ -16,8 +16,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach (['admin', 'agent', 'user'] as $name) {
-            Role::firstOrCreate(['name' => $name]);
+        $roles = [
+            Role::APP_ADMIN => 'Администратор приложения',
+            Role::ADMIN => 'Администратор компании',
+            Role::EMPLOYEE => 'Сотрудник',
+            Role::USER => 'Пользователь',
+        ];
+
+        foreach ($roles as $name => $description) {
+            Role::updateOrCreate(['name' => $name], ['description' => $description]);
         }
 
         $company = Company::firstOrCreate(
@@ -71,23 +78,40 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
 
-            User::firstOrCreate(
-                ['email' => 'user@example.com'],
+            $accounts = [
                 [
-                    'role_id' => Role::where('name', 'user')->value('id'),
+                    'email' => 'admin@example.com',
+                    'role' => Role::APP_ADMIN,
+                    'name' => 'Demo App Admin',
+                ],
+                [
+                    'email' => 'company@example.com',
+                    'role' => Role::ADMIN,
+                    'name' => 'Demo Company Admin',
+                ],
+                [
+                    'email' => 'agent@example.com',
+                    'role' => Role::EMPLOYEE,
+                    'name' => 'Demo Employee',
+                ],
+                [
+                    'email' => 'user@example.com',
+                    'role' => Role::USER,
                     'name' => 'Demo User',
-                    'password_hash' => Hash::make('password'),
                 ],
-            );
+            ];
 
-            User::firstOrCreate(
-                ['email' => 'agent@example.com'],
-                [
-                    'role_id' => Role::where('name', 'agent')->value('id'),
-                    'name' => 'Demo Agent',
-                    'password_hash' => Hash::make('password'),
-                ],
-            );
+            foreach ($accounts as $account) {
+                User::updateOrCreate(
+                    ['email' => $account['email']],
+                    [
+                        'role_id' => Role::where('name', $account['role'])->value('id'),
+                        'name' => $account['name'],
+                        'password_hash' => Hash::make('password'),
+                        'is_active' => true,
+                    ],
+                );
+            }
         });
     }
 }

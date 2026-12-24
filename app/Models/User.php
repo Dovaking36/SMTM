@@ -57,14 +57,24 @@ class User extends Authenticatable
         return $roleName !== null && in_array($roleName, $roles, true);
     }
 
-    public function isAdmin(): bool
+    public function isAppAdmin(): bool
+    {
+        return $this->hasRole(Role::APP_ADMIN);
+    }
+
+    public function isCompanyAdmin(): bool
     {
         return $this->hasRole(Role::ADMIN);
     }
 
+    public function isEmployee(): bool
+    {
+        return $this->hasRole(Role::EMPLOYEE);
+    }
+
     public function isStaff(): bool
     {
-        return $this->hasRole(Role::ADMIN, Role::AGENT);
+        return $this->hasRole(Role::APP_ADMIN, Role::ADMIN, Role::EMPLOYEE);
     }
 
     public function role(): BelongsTo

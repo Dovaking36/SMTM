@@ -51,6 +51,60 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_each_role_has_one_demo_account(): void
+    {
+        $accounts = [
+            'admin@example.com' => [Role::APP_ADMIN, 'Администратор приложения'],
+            'company@example.com' => [Role::ADMIN, 'Администратор компании'],
+            'agent@example.com' => [Role::EMPLOYEE, 'Сотрудник'],
+            'user@example.com' => [Role::USER, 'Пользователь'],
+        ];
+
+        $this->assertSame(4, Role::count());
+
+        foreach ($accounts as $email => [$roleName, $label]) {
+            $user = User::where('email', $email)->firstOrFail();
+
+            $this->assertSame($roleName, $user->role?->name);
+            $this->assertSame($label, $user->role?->label());
+            $this->assertTrue($user->is_active);
+
+            $this->post('/login', ['email' => $email, 'password' => 'password'])
+                ->assertRedirect(route('tickets.index'));
+
+            $this->assertAuthenticatedAs($user);
+
+            $this->post('/logout')->assertRedirect(route('login'));
+        }
+    }
+
+    public function test_role_helper_methods_match_demo_accounts(): void
+    {
+        $appAdmin = User::where('email', 'admin@example.com')->firstOrFail();
+        $companyAdmin = User::where('email', 'company@example.com')->firstOrFail();
+        $employee = User::where('email', 'agent@example.com')->firstOrFail();
+        $requester = User::where('email', 'user@example.com')->firstOrFail();
+
+        $this->assertTrue($appAdmin->isAppAdmin());
+        $this->assertTrue($appAdmin->isStaff());
+        $this->assertFalse($appAdmin->isCompanyAdmin());
+        $this->assertFalse($appAdmin->isEmployee());
+
+        $this->assertTrue($companyAdmin->isCompanyAdmin());
+        $this->assertTrue($companyAdmin->isStaff());
+        $this->assertFalse($companyAdmin->isAppAdmin());
+
+        $this->assertTrue($employee->isEmployee());
+        $this->assertTrue($employee->isStaff());
+        $this->assertFalse($employee->isAppAdmin());
+        $this->assertFalse($employee->isCompanyAdmin());
+
+        $this->assertFalse($requester->isStaff());
+        $this->assertFalse($requester->isAppAdmin());
+        $this->assertFalse($requester->isCompanyAdmin());
+        $this->assertFalse($requester->isEmployee());
+    }
+
     public function test_user_can_login_with_remember_me(): void
     {
         $user = User::where('email', 'user@example.com')->firstOrFail();

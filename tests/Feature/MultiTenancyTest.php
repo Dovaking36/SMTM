@@ -32,11 +32,11 @@ class MultiTenancyTest extends TestCase
         $this->seed();
         $defaultCompany = $this->useDefaultCompany();
 
-        $this->assertSame(3, Role::count());
+        $this->assertSame(4, Role::count());
         $this->assertSame(7, TicketStatus::count());
         $this->assertSame(4, TicketPriority::count());
         $this->assertSame(6, TicketCategory::count());
-        $this->assertSame(2, User::count());
+        $this->assertSame(4, User::count());
 
         $otherCompany = Company::factory()->create(['name' => 'Other Company']);
 
@@ -122,7 +122,7 @@ class MultiTenancyTest extends TestCase
         $this->useCompany($companyB);
 
         $userRole = Role::where('name', Role::USER)->firstOrFail();
-        $agentRole = Role::where('name', Role::AGENT)->firstOrFail();
+        $agentRole = Role::where('name', Role::EMPLOYEE)->firstOrFail();
         $statusB = TicketStatus::factory()->create(['name' => 'New', 'sort_order' => 1]);
         $priorityB = TicketPriority::factory()->create(['name' => 'Normal', 'level' => 2]);
         $requesterB = User::factory()->create(['role_id' => $userRole->id]);
@@ -211,7 +211,7 @@ class MultiTenancyTest extends TestCase
             'name' => 'B Requester',
         ]);
         $agentB = User::factory()->create([
-            'role_id' => Role::where('name', Role::AGENT)->value('id'),
+            'role_id' => Role::where('name', Role::EMPLOYEE)->value('id'),
             'name' => 'B Agent',
         ]);
         $ticketB = $this->createTicketFor($requesterB, 'Тикет компании B', $priorityB);
