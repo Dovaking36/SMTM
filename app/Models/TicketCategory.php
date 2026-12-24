@@ -50,11 +50,11 @@ class TicketCategory extends Model
 
     public function tickets(): HasMany
     {
-        return $this->hasMany(Ticket::class);
+        return $this->hasMany(Ticket::class, 'category_id');
     }
 
     public function knowledgeBaseArticles(): HasMany
     {
-        return $this->hasMany(KnowledgeBaseArticle::class);
+        return $this->hasMany(KnowledgeBaseArticle::class, 'category_id');
     }
 }

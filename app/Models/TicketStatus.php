@@ -41,6 +41,6 @@ class TicketStatus extends Model
 
     public function tickets(): HasMany
     {
-        return $this->hasMany(Ticket::class);
+        return $this->hasMany(Ticket::class, 'status_id');
     }
 }

@@ -46,7 +46,7 @@
         <div class="border-b border-slate-200 px-5 py-4 sm:px-6">
             <h2 class="text-sm font-semibold text-slate-900">Управление</h2>
         </div>
-        <div class="grid gap-px bg-slate-200 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-px bg-slate-200 sm:grid-cols-2">
             <a href="{{ route('companies.edit', $company) }}" class="group flex items-center gap-4 bg-white px-5 py-5 transition hover:bg-slate-50/70 sm:px-6">
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-100">
                     <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 20 20" fill="none">
@@ -78,6 +78,17 @@
                 <span>
                     <span class="block text-sm font-semibold text-slate-900">Отделы</span>
                     <span class="mt-0.5 block text-xs text-slate-500">Структура компании.</span>
+                </span>
+            </a>
+            <a href="{{ route('companies.statuses', $company) }}" class="group flex items-center gap-4 bg-white px-5 py-5 transition hover:bg-slate-50/70 sm:px-6">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition group-hover:bg-blue-100">
+                    <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 20 20" fill="none">
+                        <path d="M4 4.5h12v3H4zM4 10h6v3H4zM12 10h4v3h-4zM4 15.5h6v3H4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <span>
+                    <span class="block text-sm font-semibold text-slate-900">Справочники</span>
+                    <span class="mt-0.5 block text-xs text-slate-500">Статусы, приоритеты, категории.</span>
                 </span>
             </a>
         </div>

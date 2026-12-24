@@ -23,6 +23,17 @@
             </a>
 
             @auth
+                @php
+                    $companyTabActive = request()->routeIs(
+                        'companies.show',
+                        'companies.edit',
+                        'companies.users',
+                        'companies.departments',
+                        'companies.statuses',
+                        'companies.priorities',
+                        'companies.categories',
+                    );
+                @endphp
                 <nav aria-label="Основная навигация" class="order-3 flex w-full items-center gap-1 sm:order-none sm:w-auto">
                     <a href="{{ route('tickets.index') }}" @class([
                         'rounded-lg px-3 py-2 text-sm font-medium transition',
@@ -49,8 +60,8 @@
                     @elseif (auth()->user()->isCompanyAdmin())
                         <a href="{{ route('companies.show', auth()->user()->company_id) }}" @class([
                             'rounded-lg px-3 py-2 text-sm font-medium transition',
-                            'bg-blue-50 text-blue-700' => request()->routeIs('companies.show') || request()->routeIs('companies.edit') || request()->routeIs('companies.users') || request()->routeIs('companies.departments'),
-                            'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! (request()->routeIs('companies.show') || request()->routeIs('companies.edit') || request()->routeIs('companies.users') || request()->routeIs('companies.departments')),
+                            'bg-blue-50 text-blue-700' => $companyTabActive,
+                            'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! $companyTabActive,
                         ])>
                             Компания
                         </a>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyDepartmentController;
+use App\Http\Controllers\CompanyDictionaryController;
 use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,18 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/companies/{company}/departments', [CompanyDepartmentController::class, 'index'])->name('companies.departments');
     Route::post('/companies/{company}/departments', [CompanyDepartmentController::class, 'store'])->name('companies.departments.store');
     Route::patch('/companies/{company}/departments/{department}', [CompanyDepartmentController::class, 'update'])->name('companies.departments.update');
+
+    Route::get('/companies/{company}/statuses', [CompanyDictionaryController::class, 'statuses'])->name('companies.statuses');
+    Route::post('/companies/{company}/statuses', [CompanyDictionaryController::class, 'storeStatus'])->name('companies.statuses.store');
+    Route::patch('/companies/{company}/statuses/{status}', [CompanyDictionaryController::class, 'updateStatus'])->name('companies.statuses.update');
+
+    Route::get('/companies/{company}/priorities', [CompanyDictionaryController::class, 'priorities'])->name('companies.priorities');
+    Route::post('/companies/{company}/priorities', [CompanyDictionaryController::class, 'storePriority'])->name('companies.priorities.store');
+    Route::patch('/companies/{company}/priorities/{priority}', [CompanyDictionaryController::class, 'updatePriority'])->name('companies.priorities.update');
+
+    Route::get('/companies/{company}/categories', [CompanyDictionaryController::class, 'categories'])->name('companies.categories');
+    Route::post('/companies/{company}/categories', [CompanyDictionaryController::class, 'storeCategory'])->name('companies.categories.store');
+    Route::patch('/companies/{company}/categories/{category}', [CompanyDictionaryController::class, 'updateCategory'])->name('companies.categories.update');
 
     Route::redirect('/admin', '/admin/tickets');
     Route::get('/admin/tickets', [AdminTicketController::class, 'index'])->name('admin.tickets.index');
