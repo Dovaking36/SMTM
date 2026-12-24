@@ -16,7 +16,7 @@
         <p class="mt-2 text-sm text-slate-500">Опишите проблему или запрос — команда поддержки поможет вам.</p>
     </div>
 
-    <form method="POST" action="{{ route('tickets.store') }}" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <form method="POST" action="{{ route('tickets.store') }}" enctype="multipart/form-data" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         @csrf
 
         <div class="space-y-6 p-5 sm:p-7">
@@ -74,6 +74,12 @@
                         @endforeach
                     </select>
                 </div>
+            </div>
+
+            <div>
+                <label for="attachments" class="mb-1.5 block text-sm font-medium text-slate-700">Вложения</label>
+                <input id="attachments" name="attachments[]" type="file" multiple class="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3.5 file:py-2 file:text-sm file:font-semibold file:text-blue-700 transition hover:file:bg-blue-100">
+                <p class="mt-1.5 text-xs text-slate-400">До 5 файлов за раз, каждый не больше 10 МБ.</p>
             </div>
         </div>
 

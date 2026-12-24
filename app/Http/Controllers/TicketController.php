@@ -68,11 +68,26 @@ class TicketController extends Controller
             'category_id' => ['nullable', Rule::exists('ticket_categories', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'sla_policy_id' => ['nullable', Rule::exists('sla_policies', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'attachments' => ['sometimes', 'array', 'max:5'],
+            'attachments.*' => ['file', 'max:10240', 'mimes:jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip'],
         ]);
 
         $data['requester_id'] = $user->id;
 
         $ticket = $this->tickets->create($data, $user);
+
+        if (isset($data['attachments'])) {
+            foreach ($data['attachments'] as $file) {
+                $path = $file->store("tickets/{$ticket->id}", 'public');
+
+                $this->tickets->addAttachment($ticket, $user, [
+                    'file_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'mime_type' => $file->getClientMimeType(),
+                    'file_size' => $file->getSize(),
+                ]);
+            }
+        }
 
         return redirect()->route('tickets.show', $ticket);
     }

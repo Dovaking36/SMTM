@@ -128,6 +128,29 @@ class TicketAttachmentTest extends TestCase
         $this->assertSame(0, $ticket->attachments()->count());
     }
 
+    public function test_files_can_be_attached_at_ticket_creation(): void
+    {
+        $agent = $this->agent();
+
+        $this->actingAs($agent)
+            ->post(route('tickets.store'), [
+                'title' => 'Заявка с вложением',
+                'description' => 'Описание',
+                'priority_id' => TicketPriority::where('name', 'Normal')->value('id'),
+                'attachments' => [
+                    UploadedFile::fake()->create('photo.png', 100, 'image/png'),
+                    UploadedFile::fake()->create('log.txt', 100, 'text/plain'),
+                ],
+            ])
+            ->assertRedirect();
+
+        $ticket = Ticket::latest('id')->firstOrFail();
+
+        $this->assertSame(2, $ticket->attachments()->count());
+        $this->assertSame('photo.png', $ticket->attachments()->first()->file_name);
+        Storage::disk('public')->assertExists($ticket->attachments()->first()->file_path);
+    }
+
     private function requester(): User
     {
         return User::where('email', 'user@example.com')->firstOrFail();
