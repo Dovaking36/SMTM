@@ -23,7 +23,8 @@
                     <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20">Черновик</span>
                 @endif
             </div>
-            <h1 class="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $article->title }}</h1>
+            <p class="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">База знаний</p>
+            <h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $article->title }}</h1>
             <p class="mt-3 text-xs text-slate-400">
                 {{ $article->author?->name }} · обновлена {{ $article->updated_at?->format('d.m.Y H:i') }}
             </p>

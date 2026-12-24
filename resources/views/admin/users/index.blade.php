@@ -73,7 +73,8 @@
                 </div>
             @empty
                 <div class="px-5 py-14 text-center">
-                    <h3 class="text-sm font-semibold text-slate-900">Пользователей нет</h3>
+                    <h3 class="text-sm font-semibold text-slate-900">Пользователей пока нет</h3>
+                    <p class="mt-1 text-sm text-slate-500">Здесь появятся зарегистрированные пользователи системы.</p>
                 </div>
             @endforelse
         </div>

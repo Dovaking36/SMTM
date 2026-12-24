@@ -20,7 +20,7 @@
                 {{ $company->name }}
             </a>
         @endif
-        <p class="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">Администрирование</p>
+        <p class="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">{{ auth()->user()->isAppAdmin() ? 'Администрирование' : 'Компания' }}</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{{ $company->name }}</h1>
         <p class="mt-2 text-sm text-slate-500">Измените название или статус компании.</p>
     </div>

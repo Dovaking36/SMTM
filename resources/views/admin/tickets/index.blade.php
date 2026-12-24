@@ -44,7 +44,7 @@
             <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 Показать
             </button>
-            <a href="{{ route('admin.tickets.index') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            <a href="{{ route('admin.tickets.index') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
                 Сбросить
             </a>
         </div>
@@ -106,7 +106,7 @@
                     </div>
                     <div class="col-span-1 flex flex-col gap-1 xl:col-span-1">
                         <span class="text-[11px] font-medium uppercase tracking-wide text-slate-400 xl:hidden">Статус</span>
-                        <span class="inline-flex w-fit items-center rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset {{ $statusClasses }}">
+                        <span class="inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $statusClasses }}">
                             {{ $ticket->status?->name ?? '—' }}
                         </span>
                     </div>
@@ -124,7 +124,7 @@
                 </a>
             @empty
                 <div class="px-5 py-14 text-center">
-                    <h3 class="text-sm font-semibold text-slate-900">Заявок нет</h3>
+                    <h3 class="text-sm font-semibold text-slate-900">Заявок пока нет</h3>
                     <p class="mt-1 text-sm text-slate-500">Попробуйте изменить фильтры.</p>
                 </div>
             @endforelse
