@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Company;
 use App\Models\Ticket;
+use App\Policies\CompanyPolicy;
 use App\Policies\TicketPolicy;
 use App\Services\CompanyContext;
 use Illuminate\Support\Facades\Gate;
@@ -24,5 +26,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Ticket::class, TicketPolicy::class);
+        Gate::policy(Company::class, CompanyPolicy::class);
     }
 }
