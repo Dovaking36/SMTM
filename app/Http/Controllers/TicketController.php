@@ -5,19 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
-use App\Models\TicketComment;
-use App\Models\TicketHistory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
 use App\Models\User;
+use App\Services\TicketService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class TicketController extends Controller
 {
+    public function __construct(private readonly TicketService $tickets) {}
+
     public function index(): View
     {
         $tickets = Ticket::with(['status', 'priority', 'requester', 'assignee'])
@@ -48,26 +47,7 @@ class TicketController extends Controller
             'department_id' => ['nullable', 'exists:departments,id'],
         ]);
 
-        $status = TicketStatus::where('name', 'New')->firstOrFail();
-
-        $ticket = DB::transaction(function () use ($data, $status) {
-            $ticket = Ticket::create($data + [
-                'ticket_number' => 'TMP-'.Str::ulid(),
-                'status_id' => $status->id,
-            ]);
-
-            $ticket->update(['ticket_number' => sprintf('TKT-%06d', $ticket->id)]);
-
-            TicketHistory::create([
-                'ticket_id' => $ticket->id,
-                'user_id' => $ticket->requester_id,
-                'field_name' => 'status_id',
-                'old_value' => null,
-                'new_value' => $status->name,
-            ]);
-
-            return $ticket;
-        });
+        $ticket = $this->tickets->create($data);
 
         return redirect()->route('tickets.show', $ticket);
     }
@@ -93,36 +73,11 @@ class TicketController extends Controller
             'user_id' => ['required', 'exists:users,id'],
         ]);
 
-        $newStatus = TicketStatus::findOrFail($data['status_id']);
-
-        DB::transaction(function () use ($ticket, $newStatus, $data) {
-            $oldStatusName = $ticket->status?->name;
-            $updates = ['status_id' => $newStatus->id];
-
-            if ($newStatus->is_closed) {
-                if ($ticket->closed_at === null) {
-                    $updates['closed_at'] = now();
-                }
-                if ($ticket->resolved_at === null) {
-                    $updates['resolved_at'] = now();
-                }
-            } else {
-                $updates['closed_at'] = null;
-                if ($ticket->first_response_at === null) {
-                    $updates['first_response_at'] = now();
-                }
-            }
-
-            $ticket->update($updates);
-
-            TicketHistory::create([
-                'ticket_id' => $ticket->id,
-                'user_id' => $data['user_id'],
-                'field_name' => 'status_id',
-                'old_value' => $oldStatusName,
-                'new_value' => $newStatus->name,
-            ]);
-        });
+        $this->tickets->updateStatus(
+            $ticket,
+            TicketStatus::findOrFail($data['status_id']),
+            User::findOrFail($data['user_id']),
+        );
 
         return redirect()->route('tickets.show', $ticket);
     }
@@ -135,7 +90,12 @@ class TicketController extends Controller
             'is_internal' => ['boolean'],
         ]);
 
-        TicketComment::create($data + ['ticket_id' => $ticket->id]);
+        $this->tickets->addComment(
+            $ticket,
+            User::findOrFail($data['user_id']),
+            $data['body'],
+            (bool) ($data['is_internal'] ?? false),
+        );
 
         return redirect()->route('tickets.show', $ticket);
     }
