@@ -123,11 +123,6 @@ class User extends Authenticatable
         return $this->hasMany(TicketHistory::class);
     }
 
-    public function assets(): HasMany
-    {
-        return $this->hasMany(Asset::class);
-    }
-
     public function knowledgeBaseArticles(): HasMany
     {
         return $this->hasMany(KnowledgeBaseArticle::class, 'author_id');

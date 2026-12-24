@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\Role;
@@ -73,7 +72,7 @@ class MultiTenancyTest extends TestCase
 
         TicketStatus::factory()->create(['name' => 'New', 'sort_order' => 1]);
         TicketPriority::factory()->create(['name' => 'Normal', 'level' => 2]);
-        Asset::factory()->create(['asset_tag' => 'AST-SAME', 'serial_number' => 'SN-SAME']);
+        Department::factory()->create(['name' => 'Same Name']);
 
         $this->assertQueryException(function (): void {
             TicketStatus::factory()->create(['name' => 'New', 'sort_order' => 2]);
@@ -84,7 +83,7 @@ class MultiTenancyTest extends TestCase
         });
 
         $this->assertQueryException(function (): void {
-            Asset::factory()->create(['asset_tag' => 'AST-SAME']);
+            Department::factory()->create(['name' => 'Same Name']);
         });
     }
 

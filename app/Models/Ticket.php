@@ -22,7 +22,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'category_id',
     'priority_id',
     'status_id',
-    'asset_id',
     'sla_policy_id',
     'first_response_at',
     'resolved_at',
@@ -96,11 +95,6 @@ class Ticket extends Model
     public function status(): BelongsTo
     {
         return $this->belongsTo(TicketStatus::class);
-    }
-
-    public function asset(): BelongsTo
-    {
-        return $this->belongsTo(Asset::class);
     }
 
     public function slaPolicy(): BelongsTo

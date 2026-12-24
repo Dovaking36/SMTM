@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Asset;
 use App\Models\Department;
 use App\Models\KnowledgeBaseArticle;
 use App\Models\Role;
@@ -53,15 +52,6 @@ class ServiceDeskModelTest extends TestCase
         ]);
         $assignee = User::factory()->create(['role_id' => $role->id]);
 
-        $asset = Asset::create([
-            'asset_tag' => 'AST-001',
-            'type' => 'Laptop',
-            'name' => 'Dell Latitude',
-            'user_id' => $requester->id,
-            'department_id' => $department->id,
-            'status' => 'In use',
-        ]);
-
         $sla = SlaPolicy::create([
             'name' => 'Standard',
             'response_time_minutes' => 60,
@@ -78,7 +68,6 @@ class ServiceDeskModelTest extends TestCase
             'category_id' => $category->id,
             'priority_id' => $priority->id,
             'status_id' => $status->id,
-            'asset_id' => $asset->id,
             'sla_policy_id' => $sla->id,
         ]);
 
@@ -118,7 +107,6 @@ class ServiceDeskModelTest extends TestCase
 
         $this->assertTrue($ticket->requester->is($requester));
         $this->assertTrue($ticket->assignee->is($assignee));
-        $this->assertTrue($ticket->asset->is($asset));
         $this->assertTrue($ticket->slaPolicy->is($sla));
         $this->assertTrue($ticket->status->is($status));
         $this->assertCount(1, $ticket->comments);
@@ -129,7 +117,6 @@ class ServiceDeskModelTest extends TestCase
         $this->assertTrue($category->parent->is(TicketCategory::where('name', 'Hardware')->firstOrFail()));
         $this->assertTrue($requester->requestedTickets->contains($ticket));
         $this->assertTrue($assignee->assignedTickets->contains($ticket));
-        $this->assertTrue($department->assets->contains($asset));
         $this->assertTrue(Hash::check('password', $requester->password_hash));
         $this->assertTrue(Auth::attempt(['email' => $requester->email, 'password' => 'password']));
     }

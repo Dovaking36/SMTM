@@ -57,11 +57,6 @@ class Company extends Model
         return $this->hasMany(SlaPolicy::class);
     }
 
-    public function assets(): HasMany
-    {
-        return $this->hasMany(Asset::class);
-    }
-
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);

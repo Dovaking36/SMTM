@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Asset;
 use App\Models\Department;
 use App\Models\SlaPolicy;
 use App\Models\Ticket;
@@ -26,7 +25,7 @@ class TicketService
     public function __construct(private readonly TicketNumberGenerator $numbers) {}
 
     /**
-     * @param  array{title: string, description: string, requester_id: int, priority_id: int, status_id?: int|null, assignee_id?: int|null, department_id?: int|null, category_id?: int|null, asset_id?: int|null, sla_policy_id?: int|null}  $data
+     * @param  array{title: string, description: string, requester_id: int, priority_id: int, status_id?: int|null, assignee_id?: int|null, department_id?: int|null, category_id?: int|null, sla_policy_id?: int|null}  $data
      */
     public function create(array $data, ?User $actor = null): Ticket
     {
@@ -40,7 +39,6 @@ class TicketService
                 'assignee_id',
                 'department_id',
                 'category_id',
-                'asset_id',
                 'sla_policy_id',
             ]);
 
@@ -56,7 +54,6 @@ class TicketService
                 'department_id',
                 'category_id',
                 'priority_id',
-                'asset_id',
                 'sla_policy_id',
             ]);
 
@@ -139,7 +136,6 @@ class TicketService
             'department_id',
             'category_id',
             'priority_id',
-            'asset_id',
             'sla_policy_id',
         ]);
 
@@ -148,7 +144,6 @@ class TicketService
             'department_id',
             'category_id',
             'priority_id',
-            'asset_id',
             'sla_policy_id',
         ]);
 
@@ -274,7 +269,6 @@ class TicketService
             'department_id' => Department::query()->whereKey($value)->value('name') ?? (string) $value,
             'category_id' => TicketCategory::query()->whereKey($value)->value('name') ?? (string) $value,
             'priority_id' => TicketPriority::query()->whereKey($value)->value('name') ?? (string) $value,
-            'asset_id' => Asset::query()->whereKey($value)->value('asset_tag') ?? (string) $value,
             'sla_policy_id' => SlaPolicy::query()->whereKey($value)->value('name') ?? (string) $value,
             default => (string) $value,
         };
@@ -304,7 +298,6 @@ class TicketService
             'department_id' => Department::class,
             'category_id' => TicketCategory::class,
             'priority_id' => TicketPriority::class,
-            'asset_id' => Asset::class,
             'sla_policy_id' => SlaPolicy::class,
         ];
 

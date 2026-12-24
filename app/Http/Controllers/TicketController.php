@@ -78,7 +78,7 @@ class TicketController extends Controller
         $user = $request->user();
 
         $ticket->load([
-            'status', 'priority', 'category', 'department', 'requester', 'assignee', 'asset', 'slaPolicy',
+            'status', 'priority', 'category', 'department', 'requester', 'assignee', 'slaPolicy',
         ]);
 
         if ($user->can('viewInternal', $ticket)) {

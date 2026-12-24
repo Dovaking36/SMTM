@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\ArticleStatus;
-use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\KnowledgeBaseArticle;
@@ -17,7 +16,6 @@ use App\Models\TicketHistory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
 use App\Models\User;
-use App\Services\AssetService;
 use App\Services\KnowledgeBaseService;
 use App\Services\UserService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,7 +40,6 @@ class ServiceLayerTest extends TestCase
         $parentCategory = TicketCategory::factory()->create();
         $category = TicketCategory::factory()->childOf($parentCategory)->create();
         $sla = SlaPolicy::factory()->create();
-        $asset = Asset::factory()->assignedTo($user)->inDepartment($department)->create();
         $ticket = Ticket::factory()
             ->forRequester($user)
             ->assignedTo($user)
@@ -51,7 +48,6 @@ class ServiceLayerTest extends TestCase
                 'priority_id' => $priority->id,
                 'department_id' => $department->id,
                 'category_id' => $category->id,
-                'asset_id' => $asset->id,
                 'sla_policy_id' => $sla->id,
             ]);
         $comment = TicketComment::factory()->internal()->forTicket($ticket)->create(['user_id' => $user->id]);
@@ -107,36 +103,6 @@ class ServiceLayerTest extends TestCase
 
         $user = $service->recordLogin($user);
         $this->assertNotNull($user->last_login_at);
-    }
-
-    public function test_asset_service_manages_assets(): void
-    {
-        $service = app(AssetService::class);
-        $this->useCompany(Company::factory()->create());
-        $department = Department::factory()->create();
-        $user = User::factory()->create(['role_id' => Role::factory()->create()->id]);
-
-        $asset = $service->create([
-            'asset_tag' => 'AST-100',
-            'type' => 'Laptop',
-            'name' => 'Dell Latitude',
-            'department_id' => $department->id,
-            'status' => 'In stock',
-        ]);
-
-        $this->assertSame('AST-100', $asset->asset_tag);
-        $this->assertNull($asset->user_id);
-
-        $asset = $service->assignTo($asset, $user);
-        $this->assertSame($user->id, $asset->user_id);
-
-        $asset = $service->update($asset, ['status' => 'In use', 'model' => 'Latitude 5540']);
-        $this->assertSame('In use', $asset->status);
-        $this->assertSame('Latitude 5540', $asset->model);
-        $this->assertSame($user->id, $asset->user_id);
-
-        $asset = $service->assignTo($asset, null);
-        $this->assertNull($asset->user_id);
     }
 
     public function test_knowledge_base_service_handles_draft_publish_and_archive(): void

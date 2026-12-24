@@ -29,7 +29,6 @@ class TicketFactory extends Factory
             'category_id' => null,
             'priority_id' => TicketPriority::factory(),
             'status_id' => TicketStatus::factory(),
-            'asset_id' => null,
             'sla_policy_id' => null,
             'first_response_at' => null,
             'resolved_at' => null,

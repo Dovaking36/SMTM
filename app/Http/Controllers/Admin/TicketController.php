@@ -54,7 +54,6 @@ class TicketController extends Controller
             'department',
             'requester',
             'assignee',
-            'asset',
             'slaPolicy',
             'comments.user',
             'attachments.user',

@@ -16,7 +16,6 @@
         <div><dt class="text-gray-500">Заявитель</dt><dd>{{ $ticket->requester?->name }}</dd></div>
         <div><dt class="text-gray-500">Исполнитель</dt><dd>{{ $ticket->assignee?->name ?? '—' }}</dd></div>
         <div><dt class="text-gray-500">Категория / отдел</dt><dd>{{ $ticket->category?->name ?? '—' }} / {{ $ticket->department?->name ?? '—' }}</dd></div>
-        <div><dt class="text-gray-500">Актив</dt><dd>{{ $ticket->asset?->asset_tag ?? '—' }}</dd></div>
         <div><dt class="text-gray-500">SLA</dt><dd>{{ $ticket->slaPolicy?->name ?? '—' }}</dd></div>
         <div><dt class="text-gray-500">Создана</dt><dd>{{ $ticket->created_at?->format('d.m.Y H:i') }}</dd></div>
         <div><dt class="text-gray-500">Ответ / решение / закрытие</dt>
