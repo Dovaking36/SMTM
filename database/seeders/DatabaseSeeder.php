@@ -6,7 +6,9 @@ use App\Models\Role;
 use App\Models\TicketCategory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -60,5 +62,23 @@ class DatabaseSeeder extends Seeder
                 'parent_id' => $parentId,
             ]);
         }
+
+        User::firstOrCreate(
+            ['email' => 'user@example.com'],
+            [
+                'role_id' => Role::where('name', 'user')->value('id'),
+                'name' => 'Demo User',
+                'password_hash' => Hash::make('password'),
+            ],
+        );
+
+        User::firstOrCreate(
+            ['email' => 'agent@example.com'],
+            [
+                'role_id' => Role::where('name', 'agent')->value('id'),
+                'name' => 'Demo Agent',
+                'password_hash' => Hash::make('password'),
+            ],
+        );
     }
 }
