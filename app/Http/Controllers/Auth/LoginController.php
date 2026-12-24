@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class LoginController extends Controller
 
         $user = $request->user();
 
-        if ($user === null || ! $user->company?->is_active) {
+        if ($user === null || ($user->company_id !== null && ! $user->company?->is_active)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -64,7 +65,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $users->recordLogin($user);
 
-        return redirect()->intended(route('tickets.index'));
+        return redirect()->intended($this->redirectTarget($user));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -75,5 +76,14 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    private function redirectTarget(User $user): string
+    {
+        return match (true) {
+            $user->isPlatformAdmin() => route('admin.companies.index'),
+            $user->company_id === null => route('companies.create'),
+            default => route('tickets.index'),
+        };
     }
 }

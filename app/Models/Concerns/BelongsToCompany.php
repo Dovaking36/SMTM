@@ -13,6 +13,11 @@ use LogicException;
 
 trait BelongsToCompany
 {
+    protected function companyIsOptional(): bool
+    {
+        return false;
+    }
+
     public static function bootBelongsToCompany(): void
     {
         static::addGlobalScope(new CompanyScope);
@@ -23,7 +28,11 @@ trait BelongsToCompany
 
             if ($companyId === null) {
                 if ($contextId === null) {
-                    throw new LogicException('Cannot create a company-scoped model without a company context.');
+                    if (! $model->companyIsOptional()) {
+                        throw new LogicException('Cannot create a company-scoped model without a company context.');
+                    }
+
+                    return;
                 }
 
                 $model->setAttribute('company_id', $contextId);
@@ -37,7 +46,7 @@ trait BelongsToCompany
         });
 
         static::updating(function (Model $model): void {
-            if ($model->isDirty('company_id')) {
+            if ($model->isDirty('company_id') && $model->getOriginal('company_id') !== null) {
                 throw new LogicException('A company-scoped model cannot be moved to another company.');
             }
         });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureCompanyContext;
+use App\Http\Middleware\EnsurePlatformAdmin;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'tenant' => EnsureCompanyContext::class,
+            'platform-admin' => EnsurePlatformAdmin::class,
         ]);
 
         $middleware->appendToPriorityList(
@@ -24,7 +26,15 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->redirectGuestsTo(fn (Request $request): string => route('login'));
-        $middleware->redirectUsersTo(fn (Request $request): string => route('tickets.index'));
+        $middleware->redirectUsersTo(function (Request $request): string {
+            $user = $request->user();
+
+            return match (true) {
+                $user?->isPlatformAdmin() => route('admin.companies.index'),
+                $user?->company_id === null => route('companies.create'),
+                default => route('tickets.index'),
+            };
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

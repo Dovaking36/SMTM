@@ -23,6 +23,7 @@ use Illuminate\Notifications\Notifiable;
     'password_hash',
     'phone',
     'is_active',
+    'is_platform_admin',
     'last_login_at',
 ])]
 #[Hidden(['password_hash', 'remember_token'])]
@@ -33,11 +34,17 @@ class User extends Authenticatable
 
     protected $authPasswordName = 'password_hash';
 
+    protected function companyIsOptional(): bool
+    {
+        return true;
+    }
+
     protected function casts(): array
     {
         return [
             'password_hash' => 'hashed',
             'is_active' => 'boolean',
+            'is_platform_admin' => 'boolean',
             'last_login_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
@@ -65,6 +72,11 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->hasRole(Role::ADMIN, Role::AGENT);
+    }
+
+    public function isPlatformAdmin(): bool
+    {
+        return (bool) $this->is_platform_admin;
     }
 
     public function role(): BelongsTo
