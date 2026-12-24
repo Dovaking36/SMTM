@@ -28,11 +28,8 @@ class StoreCompanyUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'role' => ['required', Rule::in([Role::USER, Role::AGENT])],
-            'phone' => ['nullable', 'string', 'max:50'],
         ];
     }
 }

@@ -4,16 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Company\StoreCompanyUserRequest;
 use App\Models\Company;
-use App\Models\Role;
-use App\Services\UserService;
+use App\Services\CompanyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class CompanyUserController extends Controller
 {
-    public function __construct(private readonly UserService $users) {}
+    public function __construct(private readonly CompanyService $companies) {}
 
     public function index(Request $request): View
     {
@@ -34,18 +34,17 @@ class CompanyUserController extends Controller
 
     public function store(StoreCompanyUserRequest $request): RedirectResponse
     {
-        $this->manageableCompany($request);
+        $company = $this->manageableCompany($request);
         $data = $request->validated();
 
-        $this->users->create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-            'phone' => $data['phone'] ?? null,
-            'role_id' => Role::query()->where('name', $data['role'])->value('id'),
-        ]);
+        try {
+            $member = $this->companies->addMemberByEmail($company, $data['email'], $data['role']);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['email' => $exception->getMessage()])->withInput();
+        }
 
-        return redirect()->route('company.show')->with('status', 'Пользователь добавлен в компанию.');
+        return redirect()->route('company.show')
+            ->with('status', $member->name.' добавлен(а) в компанию.');
     }
 
     private function manageableCompany(Request $request): Company

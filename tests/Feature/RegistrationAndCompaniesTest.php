@@ -124,36 +124,38 @@ class RegistrationAndCompaniesTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
-    public function test_company_owner_can_add_clients_and_agents(): void
+    public function test_company_owner_can_add_registered_users_by_email(): void
     {
         $owner = $this->registerUser('head@example.com');
         $this->post(route('companies.store'), ['name' => 'Beta'])->assertRedirect();
         $owner->refresh();
         $company = Company::query()->where('name', 'Beta')->firstOrFail();
 
-        $this->actingAs($owner)
-            ->get(route('company.users.create'))
+        $this->post('/logout');
+        $this->registerUser('client@beta.test');
+        $this->post('/logout');
+        $this->registerUser('agent@beta.test');
+        $this->post('/logout');
+
+        $this->post('/login', [
+            'email' => 'head@example.com',
+            'password' => 'password123',
+        ])->assertRedirect(route('tickets.index'));
+
+        $this->get(route('company.users.create'))
             ->assertOk()
-            ->assertSee('Клиент')
-            ->assertSee('агент');
+            ->assertSee('Email зарегистрированного пользователя')
+            ->assertDontSee('password');
 
-        $this->actingAs($owner)
-            ->post(route('company.users.store'), [
-                'name' => 'Клиент Бета',
-                'email' => 'client@beta.test',
-                'role' => Role::USER,
-                'password' => 'password123',
-                'password_confirmation' => 'password123',
-            ])->assertRedirect(route('company.show'));
+        $this->post(route('company.users.store'), [
+            'email' => 'CLIENT@beta.test',
+            'role' => Role::USER,
+        ])->assertRedirect(route('company.show'));
 
-        $this->actingAs($owner)
-            ->post(route('company.users.store'), [
-                'name' => 'Агент Бета',
-                'email' => 'agent@beta.test',
-                'role' => Role::AGENT,
-                'password' => 'password123',
-                'password_confirmation' => 'password123',
-            ])->assertRedirect(route('company.show'));
+        $this->post(route('company.users.store'), [
+            'email' => 'agent@beta.test',
+            'role' => Role::AGENT,
+        ])->assertRedirect(route('company.show'));
 
         $client = User::query()->where('email', 'client@beta.test')->firstOrFail();
         $agent = User::query()->where('email', 'agent@beta.test')->firstOrFail();
@@ -175,6 +177,33 @@ class RegistrationAndCompaniesTest extends TestCase
         $this->get(route('tickets.index'))->assertOk()->assertSee('Beta');
     }
 
+    public function test_owner_cannot_add_unregistered_or_already_assigned_email(): void
+    {
+        $owner = $this->registerUser('boss@example.com');
+        $this->post(route('companies.store'), ['name' => 'Zeta'])->assertRedirect();
+        $owner->refresh();
+
+        $this->actingAs($owner)
+            ->post(route('company.users.store'), [
+                'email' => 'unknown@example.com',
+                'role' => Role::AGENT,
+            ])->assertSessionHasErrors('email');
+
+        $this->actingAs($owner)
+            ->post(route('company.users.store'), [
+                'email' => 'boss@example.com',
+                'role' => Role::AGENT,
+            ])->assertSessionHasErrors('email');
+
+        $this->actingAs($owner)
+            ->post(route('company.users.store'), [
+                'email' => 'admin@smtm.local',
+                'role' => Role::AGENT,
+            ])->assertSessionHasErrors('email');
+
+        $this->assertSame(1, Company::query()->where('name', 'Zeta')->firstOrFail()->users()->count());
+    }
+
     public function test_regular_member_cannot_manage_company_or_add_users(): void
     {
         $this->useDefaultCompany();
@@ -188,11 +217,8 @@ class RegistrationAndCompaniesTest extends TestCase
 
         $this->actingAs($agent)
             ->post(route('company.users.store'), [
-                'name' => 'Новый',
                 'email' => 'new@smtm.test',
                 'role' => Role::AGENT,
-                'password' => 'password123',
-                'password_confirmation' => 'password123',
             ])->assertForbidden();
 
         $this->assertSame(0, User::query()->where('email', 'new@smtm.test')->count());
