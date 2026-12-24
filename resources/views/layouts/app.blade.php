@@ -32,6 +32,7 @@
                         'companies.statuses',
                         'companies.priorities',
                         'companies.categories',
+                        'companies.sla',
                     );
                 @endphp
                 <nav aria-label="Основная навигация" class="order-3 flex w-full items-center gap-1 sm:order-none sm:w-auto">

@@ -18,6 +18,12 @@
         3 => 'text-orange-700',
         default => 'text-slate-600',
     };
+    $responseOverdue = $ticket->first_response_due_at !== null
+        && $ticket->first_response_at === null
+        && $ticket->first_response_due_at->isPast();
+    $resolutionOverdue = $ticket->resolution_due_at !== null
+        && $ticket->resolved_at === null
+        && $ticket->resolution_due_at->isPast();
 @endphp
 
 <div class="mx-auto max-w-5xl space-y-6">
@@ -87,6 +93,32 @@
                 <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Решена</dt>
                 <dd class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->resolved_at?->format('d.m.Y H:i') ?? '—' }}</dd>
             </div>
+            <div class="bg-white px-5 py-4 sm:px-7">
+                <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">SLA-политика</dt>
+                <dd class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->slaPolicy?->name ?? '—' }}</dd>
+            </div>
+            @if ($ticket->first_response_due_at !== null)
+                <div class="bg-white px-5 py-4 sm:px-7">
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Дедлайн ответа</dt>
+                    <dd class="mt-1 flex items-center gap-2 text-sm font-medium {{ $responseOverdue ? 'text-rose-700' : 'text-slate-800' }}">
+                        {{ $ticket->first_response_due_at->format('d.m.Y H:i') }}
+                        @if ($responseOverdue)
+                            <span class="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">Просрочено</span>
+                        @endif
+                    </dd>
+                </div>
+            @endif
+            @if ($ticket->resolution_due_at !== null)
+                <div class="bg-white px-5 py-4 sm:px-7">
+                    <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Дедлайн решения</dt>
+                    <dd class="mt-1 flex items-center gap-2 text-sm font-medium {{ $resolutionOverdue ? 'text-rose-700' : 'text-slate-800' }}">
+                        {{ $ticket->resolution_due_at->format('d.m.Y H:i') }}
+                        @if ($resolutionOverdue)
+                            <span class="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">Просрочено</span>
+                        @endif
+                    </dd>
+                </div>
+            @endif
             <div class="bg-white px-5 py-4 sm:px-7">
                 <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Закрыта</dt>
                 <dd class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->closed_at?->format('d.m.Y H:i') ?? '—' }}</dd>

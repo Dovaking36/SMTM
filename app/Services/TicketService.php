@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Concerns\InteractsWithCompanyContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -62,7 +63,13 @@ class TicketService
                 'status_id' => $status->id,
             ]);
 
-            $ticket->update(['ticket_number' => $this->numbers->format($ticket)]);
+            [$firstResponseDueAt, $resolutionDueAt] = $this->slaDeadlines($ticket->sla_policy_id, $ticket->created_at);
+
+            $ticket->update([
+                'ticket_number' => $this->numbers->format($ticket),
+                'first_response_due_at' => $firstResponseDueAt,
+                'resolution_due_at' => $resolutionDueAt,
+            ]);
 
             $this->recordHistory($ticket, $actor ?? $ticket->requester_id, 'status_id', null, $status->name);
 
@@ -168,6 +175,12 @@ class TicketService
                 );
             }
 
+            if (array_key_exists('sla_policy_id', $changes)) {
+                [$firstResponseDueAt, $resolutionDueAt] = $this->slaDeadlines($lockedTicket->sla_policy_id, now());
+                $lockedTicket->first_response_due_at = $firstResponseDueAt;
+                $lockedTicket->resolution_due_at = $resolutionDueAt;
+            }
+
             if ($lockedTicket->isDirty()) {
                 $lockedTicket->save();
             }
@@ -256,6 +269,23 @@ class TicketService
         }
 
         return $updates;
+    }
+
+    /**
+     * @return array{0: Carbon|null, 1: Carbon|null}
+     */
+    private function slaDeadlines(?int $policyId, Carbon $base): array
+    {
+        $policy = $policyId === null ? null : SlaPolicy::query()->find($policyId);
+
+        if ($policy === null) {
+            return [null, null];
+        }
+
+        return [
+            $base->copy()->addMinutes($policy->response_time_minutes),
+            $base->copy()->addMinutes($policy->resolution_time_minutes),
+        ];
     }
 
     private function displayValue(string $field, mixed $value): ?string

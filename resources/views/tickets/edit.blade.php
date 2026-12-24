@@ -65,6 +65,16 @@
                         @endforeach
                     </select>
                 </div>
+
+                <div>
+                    <label for="sla_policy_id" class="mb-1.5 block text-sm font-medium text-slate-700">SLA-политика</label>
+                    <select id="sla_policy_id" name="sla_policy_id" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+                        <option value="">Без SLA</option>
+                        @foreach ($policies as $policy)
+                            <option value="{{ $policy->id }}" @selected(old('sla_policy_id', $ticket->sla_policy_id) == $policy->id)>{{ $policy->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
         </div>
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyDepartmentController;
 use App\Http\Controllers\CompanyDictionaryController;
+use App\Http\Controllers\CompanySlaController;
 use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,10 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/companies/{company}/categories', [CompanyDictionaryController::class, 'categories'])->name('companies.categories');
     Route::post('/companies/{company}/categories', [CompanyDictionaryController::class, 'storeCategory'])->name('companies.categories.store');
     Route::patch('/companies/{company}/categories/{category}', [CompanyDictionaryController::class, 'updateCategory'])->name('companies.categories.update');
+
+    Route::get('/companies/{company}/sla-policies', [CompanySlaController::class, 'index'])->name('companies.sla');
+    Route::post('/companies/{company}/sla-policies', [CompanySlaController::class, 'store'])->name('companies.sla.store');
+    Route::patch('/companies/{company}/sla-policies/{slaPolicy}', [CompanySlaController::class, 'update'])->name('companies.sla.update');
 
     Route::redirect('/admin', '/admin/tickets');
     Route::get('/admin/tickets', [AdminTicketController::class, 'index'])->name('admin.tickets.index');

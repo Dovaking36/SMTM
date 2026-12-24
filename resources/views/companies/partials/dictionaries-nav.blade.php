@@ -20,4 +20,11 @@
     ])>
         Категории
     </a>
+    <a href="{{ route('companies.sla', $company) }}" @class([
+        '-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition',
+        'border-blue-600 text-blue-700' => request()->routeIs('companies.sla'),
+        'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800' => ! request()->routeIs('companies.sla'),
+    ])>
+        SLA
+    </a>
 </div>

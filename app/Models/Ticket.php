@@ -24,7 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status_id',
     'sla_policy_id',
     'first_response_at',
+    'first_response_due_at',
     'resolved_at',
+    'resolution_due_at',
     'closed_at',
 ])]
 class Ticket extends Model
@@ -36,7 +38,9 @@ class Ticket extends Model
     {
         return [
             'first_response_at' => 'datetime',
+            'first_response_due_at' => 'datetime',
             'resolved_at' => 'datetime',
+            'resolution_due_at' => 'datetime',
             'closed_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',

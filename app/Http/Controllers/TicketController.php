@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Department;
 use App\Models\Role;
+use App\Models\SlaPolicy;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketCategory;
@@ -49,6 +50,7 @@ class TicketController extends Controller
             'priorities' => TicketPriority::active()->ordered()->get(['id', 'name']),
             'categories' => TicketCategory::active()->orderBy('name')->get(['id', 'parent_id', 'name']),
             'departments' => Department::active()->orderBy('name')->get(['id', 'name']),
+            'policies' => SlaPolicy::active()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -65,6 +67,7 @@ class TicketController extends Controller
             'priority_id' => ['required', Rule::exists('ticket_priorities', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'category_id' => ['nullable', Rule::exists('ticket_categories', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'sla_policy_id' => ['nullable', Rule::exists('sla_policies', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
         ]);
 
         $data['requester_id'] = $user->id;
@@ -114,11 +117,18 @@ class TicketController extends Controller
     {
         Gate::authorize('update', $ticket);
 
+        $policies = SlaPolicy::active()->orderBy('name')->get(['id', 'name']);
+
+        if ($ticket->sla_policy_id !== null && ! $policies->contains('id', $ticket->sla_policy_id)) {
+            $policies->push($ticket->slaPolicy);
+        }
+
         return view('tickets.edit', [
             'ticket' => $ticket,
             'priorities' => TicketPriority::active()->ordered()->get(['id', 'name']),
             'categories' => TicketCategory::active()->orderBy('name')->get(['id', 'parent_id', 'name']),
             'departments' => Department::active()->orderBy('name')->get(['id', 'name']),
+            'policies' => $policies,
         ]);
     }
 
@@ -135,6 +145,7 @@ class TicketController extends Controller
             'priority_id' => ['required', Rule::exists('ticket_priorities', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'category_id' => ['nullable', Rule::exists('ticket_categories', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'sla_policy_id' => ['nullable', Rule::exists('sla_policies', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
         ]);
 
         $this->tickets->updateDetails($ticket, $data, $user);

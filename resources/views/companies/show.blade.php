@@ -88,7 +88,7 @@
                 </span>
                 <span>
                     <span class="block text-sm font-semibold text-slate-900">Справочники</span>
-                    <span class="mt-0.5 block text-xs text-slate-500">Статусы, приоритеты, категории.</span>
+                    <span class="mt-0.5 block text-xs text-slate-500">Статусы, приоритеты, категории, SLA.</span>
                 </span>
             </a>
         </div>
