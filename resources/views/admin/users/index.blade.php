@@ -39,7 +39,17 @@
 
                     <div class="col-span-3">
                         <span class="text-[11px] font-medium uppercase tracking-wide text-slate-400 sm:hidden">Компания</span>
-                        <p class="mt-1 text-sm text-slate-700 sm:mt-0">{{ $user->company?->name ?? '—' }}</p>
+                        <form method="POST" action="{{ route('admin.users.company', $user) }}" class="sm:mt-0">
+                            @csrf
+                            @method('PATCH')
+                            <select name="company_id" onchange="this.form.submit()" aria-label="Компания пользователя {{ $user->email }}"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+                                <option value="">Без компании</option>
+                                @foreach ($companies as $company)
+                                    <option value="{{ $company->id }}" @selected($company->id === $user->company_id)>{{ $company->name }}</option>
+                                @endforeach
+                            </select>
+                        </form>
                     </div>
 
                     <div class="col-span-4">

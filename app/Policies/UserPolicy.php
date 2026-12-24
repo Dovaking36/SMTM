@@ -15,4 +15,9 @@ class UserPolicy
     {
         return $user->isAppAdmin();
     }
+
+    public function updateCompany(User $user, User $target): bool
+    {
+        return $user->isAppAdmin();
+    }
 }

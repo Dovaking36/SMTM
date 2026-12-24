@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\Scopes\CompanyScope;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +32,9 @@ class UserController extends Controller
             ->orderBy('id')
             ->get();
 
-        return view('admin.users.index', compact('users', 'roles'));
+        $companies = Company::query()->orderBy('name')->get(['id', 'name', 'is_active']);
+
+        return view('admin.users.index', compact('users', 'roles', 'companies'));
     }
 
     public function updateRole(Request $request, User $user): RedirectResponse
@@ -52,5 +56,33 @@ class UserController extends Controller
         return redirect()
             ->route('admin.users.index')
             ->with('status', "Роль пользователя {$user->email} обновлена.");
+    }
+
+    public function updateCompany(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('updateCompany', $user);
+
+        $data = $request->validate([
+            'company_id' => [
+                'nullable',
+                Rule::exists('companies', 'id')->where(fn ($query) => $query->where('is_active', true)),
+            ],
+        ]);
+
+        $companyId = $data['company_id'] ?? null;
+
+        DB::table('users')->where('id', $user->id)->update(['company_id' => $companyId]);
+
+        if ($companyId !== null) {
+            $user->companies()->syncWithoutDetaching([(int) $companyId]);
+        }
+
+        $companyName = $companyId === null
+            ? '—'
+            : Company::query()->whereKey($companyId)->value('name');
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('status', "Компания пользователя {$user->email} изменена на «{$companyName}».");
     }
 }

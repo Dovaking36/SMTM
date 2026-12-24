@@ -49,4 +49,5 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/admin/tickets/{ticket}', [AdminTicketController::class, 'show'])->name('admin.tickets.show');
     Route::get('/admin/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::patch('/admin/users/{user}', [AdminUserController::class, 'updateRole'])->name('admin.users.update');
+    Route::patch('/admin/users/{user}/company', [AdminUserController::class, 'updateCompany'])->name('admin.users.company');
 });
