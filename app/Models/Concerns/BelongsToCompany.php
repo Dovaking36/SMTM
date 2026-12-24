@@ -23,6 +23,10 @@ trait BelongsToCompany
 
             if ($companyId === null) {
                 if ($contextId === null) {
+                    if (property_exists($model, 'allowCompanyless') && $model->allowCompanyless) {
+                        return;
+                    }
+
                     throw new LogicException('Cannot create a company-scoped model without a company context.');
                 }
 

@@ -37,5 +37,10 @@
             Войти
         </button>
     </form>
+
+    <p class="mt-5 text-center text-sm text-slate-500">
+        Нет аккаунта?
+        <a href="{{ route('register') }}" class="font-medium text-blue-600 transition hover:text-blue-700">Зарегистрироваться</a>
+    </p>
 </div>
 @endsection

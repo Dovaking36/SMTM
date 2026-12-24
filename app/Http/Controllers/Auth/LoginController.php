@@ -49,7 +49,7 @@ class LoginController extends Controller
 
         $user = $request->user();
 
-        if ($user === null || ! $user->company?->is_active) {
+        if ($user === null || ($user->company_id !== null && ! $user->company?->is_active)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -63,6 +63,10 @@ class LoginController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
         $users->recordLogin($user);
+
+        if ($user->company_id === null) {
+            return redirect()->route('account.no-company');
+        }
 
         return redirect()->intended(route('tickets.index'));
     }

@@ -44,7 +44,9 @@ class UserFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $user->companies()->attach($user->company_id);
+            if ($user->company_id !== null) {
+                $user->companies()->attach($user->company_id);
+            }
         });
     }
 }

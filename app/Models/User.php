@@ -32,6 +32,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use BelongsToCompany, HasFactory, Notifiable;
 
+    /**
+     * Users may exist without a company (freshly registered accounts).
+     */
+    public bool $allowCompanyless = true;
+
     protected $authPasswordName = 'password_hash';
 
     protected function casts(): array

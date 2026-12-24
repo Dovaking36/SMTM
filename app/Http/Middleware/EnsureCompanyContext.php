@@ -14,7 +14,25 @@ class EnsureCompanyContext
     {
         $user = $request->user();
 
-        if ($user === null || ! $user->is_active || ! $user->company?->is_active) {
+        if ($user === null || ! $user->is_active) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->withErrors(['email' => 'Ваша учётная запись неактивна.']);
+        }
+
+        if ($user->company_id === null) {
+            if ($request->routeIs('account.no-company')) {
+                return $next($request);
+            }
+
+            return redirect()->route('account.no-company');
+        }
+
+        if (! $user->company?->is_active) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

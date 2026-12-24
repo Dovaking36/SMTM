@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\TicketController;
@@ -12,11 +13,17 @@ Route::redirect('/', '/tickets');
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::get('/account', function () {
+    return view('account.no-company');
+})->middleware('auth')->name('account.no-company');
 
 Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
