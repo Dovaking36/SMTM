@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
+use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
 use App\Models\TicketPriority;
@@ -107,7 +108,72 @@ class TicketController extends Controller
         return view('tickets.show', [
             'ticket' => $ticket,
             'statuses' => $statuses,
+            'assignees' => $user->can('assign', $ticket)
+                ? User::active()
+                    ->whereHas('role', fn ($roleQuery) => $roleQuery->whereIn('name', [Role::ADMIN, Role::EMPLOYEE]))
+                    ->orderBy('name')
+                    ->get(['id', 'name'])
+                : new Collection,
         ]);
+    }
+
+    public function edit(Request $request, Ticket $ticket): View
+    {
+        Gate::authorize('update', $ticket);
+
+        return view('tickets.edit', [
+            'ticket' => $ticket,
+            'priorities' => TicketPriority::active()->ordered()->get(['id', 'name']),
+            'categories' => TicketCategory::active()->orderBy('name')->get(['id', 'parent_id', 'name']),
+            'departments' => Department::active()->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function update(Request $request, Ticket $ticket): RedirectResponse
+    {
+        Gate::authorize('update', $ticket);
+
+        $user = $request->user();
+        $companyId = $user->company_id;
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'priority_id' => ['required', Rule::exists('ticket_priorities', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'category_id' => ['nullable', Rule::exists('ticket_categories', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+        ]);
+
+        $this->tickets->updateDetails($ticket, $data, $user);
+
+        return redirect()
+            ->route('tickets.show', $ticket)
+            ->with('status', 'Заявка обновлена.');
+    }
+
+    public function assign(Request $request, Ticket $ticket): RedirectResponse
+    {
+        Gate::authorize('assign', $ticket);
+
+        $user = $request->user();
+
+        $staffRoleIds = Role::query()
+            ->whereIn('name', [Role::ADMIN, Role::EMPLOYEE])
+            ->pluck('id');
+
+        $data = $request->validate([
+            'assignee_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($query) => $query->where('company_id', $user->company_id)->where('is_active', true)->whereIn('role_id', $staffRoleIds))],
+        ]);
+
+        $assignee = empty($data['assignee_id'])
+            ? null
+            : User::query()->findOrFail($data['assignee_id']);
+
+        $this->tickets->assign($ticket, $assignee, $user);
+
+        return redirect()
+            ->route('tickets.show', $ticket)
+            ->with('status', 'Исполнитель обновлён.');
     }
 
     public function updateStatus(Request $request, Ticket $ticket): RedirectResponse
