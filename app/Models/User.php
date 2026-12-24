@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
+    'company_id',
     'role_id',
     'department_id',
     'name',
@@ -23,11 +25,11 @@ use Illuminate\Notifications\Notifiable;
     'is_active',
     'last_login_at',
 ])]
-#[Hidden(['password_hash'])]
+#[Hidden(['password_hash', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use BelongsToCompany, HasFactory, Notifiable;
 
     protected $authPasswordName = 'password_hash';
 
@@ -46,6 +48,23 @@ class User extends Authenticatable
     protected function active(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    public function hasRole(string ...$roles): bool
+    {
+        $roleName = $this->role?->name;
+
+        return $roleName !== null && in_array($roleName, $roles, true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(Role::ADMIN);
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->hasRole(Role::ADMIN, Role::AGENT);
     }
 
     public function role(): BelongsTo

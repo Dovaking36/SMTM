@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\Department;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Concerns\InteractsWithCompanyContext;
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
 
 class UserService
 {
+    use InteractsWithCompanyContext;
+
     /**
      * @param  array{name: string, email: string, password: string, role_id?: int|null, department_id?: int|null, phone?: string|null, is_active?: bool}  $data
      */
@@ -20,7 +24,12 @@ class UserService
             throw new InvalidArgumentException('A valid role_id is required.');
         }
 
+        if (($data['department_id'] ?? null) !== null) {
+            Department::query()->findOrFail($data['department_id']);
+        }
+
         return User::query()->create([
+            'company_id' => $this->companyId(),
             'role_id' => $roleId,
             'department_id' => $data['department_id'] ?? null,
             'name' => $data['name'],
@@ -36,6 +45,12 @@ class UserService
      */
     public function update(User $user, array $data): User
     {
+        $this->ensureSameCompany($user);
+
+        if (($data['department_id'] ?? null) !== null) {
+            Department::query()->findOrFail($data['department_id']);
+        }
+
         $attributes = Arr::only($data, ['name', 'email', 'role_id', 'department_id', 'phone', 'is_active']);
 
         if (array_key_exists('password', $data)) {
@@ -49,6 +64,8 @@ class UserService
 
     public function activate(User $user): User
     {
+        $this->ensureSameCompany($user);
+
         $user->update(['is_active' => true]);
 
         return $user->refresh();
@@ -56,6 +73,8 @@ class UserService
 
     public function deactivate(User $user): User
     {
+        $this->ensureSameCompany($user);
+
         $user->update(['is_active' => false]);
 
         return $user->refresh();

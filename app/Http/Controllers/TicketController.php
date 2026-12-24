@@ -9,74 +9,121 @@ use App\Models\TicketPriority;
 use App\Models\TicketStatus;
 use App\Models\User;
 use App\Services\TicketService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TicketController extends Controller
 {
     public function __construct(private readonly TicketService $tickets) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $tickets = Ticket::with(['status', 'priority', 'requester', 'assignee'])
-            ->latest()
-            ->paginate(25);
+        Gate::authorize('viewAny', Ticket::class);
+
+        $user = $request->user();
+        $query = Ticket::with(['status', 'priority', 'requester', 'assignee'])
+            ->latest();
+
+        if (! $user->isStaff()) {
+            $query->requestedBy($user);
+        }
+
+        $tickets = $query->paginate(25);
 
         return view('tickets.index', compact('tickets'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        Gate::authorize('create', Ticket::class);
+
+        $user = $request->user();
+
         return view('tickets.create', [
-            'users' => User::orderBy('name')->get(['id', 'name']),
-            'priorities' => TicketPriority::where('is_active', true)->orderBy('level')->get(['id', 'name']),
-            'categories' => TicketCategory::orderBy('name')->get(['id', 'parent_id', 'name']),
-            'departments' => Department::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'users' => $user->isStaff()
+                ? User::active()->orderBy('name')->get(['id', 'name'])
+                : new Collection,
+            'priorities' => TicketPriority::active()->ordered()->get(['id', 'name']),
+            'categories' => TicketCategory::active()->orderBy('name')->get(['id', 'parent_id', 'name']),
+            'departments' => Department::active()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Ticket::class);
+
+        $user = $request->user();
+        $companyId = $user->company_id;
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'requester_id' => ['required', 'exists:users,id'],
-            'priority_id' => ['required', 'exists:ticket_priorities,id'],
-            'category_id' => ['nullable', 'exists:ticket_categories,id'],
-            'department_id' => ['nullable', 'exists:departments,id'],
+            'requester_id' => $user->isStaff()
+                ? ['required', Rule::exists('users', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))]
+                : ['nullable'],
+            'priority_id' => ['required', Rule::exists('ticket_priorities', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'category_id' => ['nullable', Rule::exists('ticket_categories', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
         ]);
 
-        $ticket = $this->tickets->create($data);
+        if (! $user->isStaff()) {
+            $data['requester_id'] = $user->id;
+        }
+
+        $ticket = $this->tickets->create($data, $user);
 
         return redirect()->route('tickets.show', $ticket);
     }
 
-    public function show(Ticket $ticket): View
+    public function show(Request $request, Ticket $ticket): View
     {
+        Gate::authorize('view', $ticket);
+
+        $user = $request->user();
+
         $ticket->load([
             'status', 'priority', 'category', 'department', 'requester', 'assignee', 'asset', 'slaPolicy',
-            'comments.user', 'attachments', 'history.user',
         ]);
+
+        if ($user->can('viewInternal', $ticket)) {
+            $ticket->load(['comments.user', 'attachments.user', 'history.user']);
+            $statuses = TicketStatus::active()->ordered()->get(['id', 'name', 'is_closed']);
+        } else {
+            $ticket->load([
+                'comments' => fn ($query) => $query->visibleToRequester()->with('user')->orderBy('created_at')->orderBy('id'),
+                'attachments' => fn ($query) => $query->where(function ($query): void {
+                    $query->whereNull('comment_id')
+                        ->orWhereHas('comment', fn ($commentQuery) => $commentQuery->visibleToRequester());
+                })->with('user'),
+            ]);
+            $statuses = new Collection;
+        }
 
         return view('tickets.show', [
             'ticket' => $ticket,
-            'statuses' => TicketStatus::where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'is_closed']),
-            'users' => User::orderBy('name')->get(['id', 'name']),
+            'statuses' => $statuses,
         ]);
     }
 
     public function updateStatus(Request $request, Ticket $ticket): RedirectResponse
     {
+        Gate::authorize('updateStatus', $ticket);
+
+        $user = $request->user();
+
         $data = $request->validate([
-            'status_id' => ['required', 'exists:ticket_statuses,id'],
-            'user_id' => ['required', 'exists:users,id'],
+            'status_id' => ['required', Rule::exists('ticket_statuses', 'id')->where(fn ($query) => $query->where('company_id', $user->company_id)->where('is_active', true))],
         ]);
 
         $this->tickets->updateStatus(
             $ticket,
-            TicketStatus::findOrFail($data['status_id']),
-            User::findOrFail($data['user_id']),
+            TicketStatus::query()->findOrFail($data['status_id']),
+            $user,
         );
 
         return redirect()->route('tickets.show', $ticket);
@@ -84,17 +131,26 @@ class TicketController extends Controller
 
     public function storeComment(Request $request, Ticket $ticket): RedirectResponse
     {
+        Gate::authorize('comment', $ticket);
+
+        $user = $request->user();
+
         $data = $request->validate([
             'body' => ['required', 'string'],
-            'user_id' => ['required', 'exists:users,id'],
-            'is_internal' => ['boolean'],
+            'is_internal' => ['sometimes', 'boolean'],
         ]);
+
+        $isInternal = (bool) ($data['is_internal'] ?? false);
+
+        if ($isInternal && ! $user->can('viewInternal', $ticket)) {
+            abort(403);
+        }
 
         $this->tickets->addComment(
             $ticket,
-            User::findOrFail($data['user_id']),
+            $user,
             $data['body'],
-            (bool) ($data['is_internal'] ?? false),
+            $isInternal,
         );
 
         return redirect()->route('tickets.show', $ticket);

@@ -3,8 +3,10 @@
 namespace Database\Factories;
 
 use App\Enums\ArticleStatus;
+use App\Models\Company;
 use App\Models\KnowledgeBaseArticle;
 use App\Models\User;
+use App\Services\CompanyContext;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -15,6 +17,7 @@ class KnowledgeBaseArticleFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => app(CompanyContext::class)->id() ?? Company::factory(),
             'category_id' => null,
             'author_id' => User::factory(),
             'title' => fake()->sentence(5),

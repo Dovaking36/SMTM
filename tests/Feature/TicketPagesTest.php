@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Ticket;
 use App\Models\TicketComment;
+use App\Models\TicketHistory;
 use App\Models\TicketStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +18,10 @@ class TicketPagesTest extends TestCase
     {
         $this->seed();
 
+        $user = User::where('email', 'user@example.com')->firstOrFail();
+
+        $this->actingAs($user);
+
         $this->get('/')->assertRedirect('/tickets');
         $this->get('/tickets')->assertOk()->assertSee('Заявки');
         $this->get('/tickets/create')->assertOk()->assertSee('Новая заявка');
@@ -26,14 +31,15 @@ class TicketPagesTest extends TestCase
     {
         $this->seed();
 
-        $user = User::where('email', 'user@example.com')->firstOrFail();
+        $requester = User::where('email', 'user@example.com')->firstOrFail();
+        $agent = User::where('email', 'agent@example.com')->firstOrFail();
         $statusNew = TicketStatus::where('name', 'New')->firstOrFail();
         $statusClosed = TicketStatus::where('name', 'Closed')->firstOrFail();
 
-        $response = $this->post('/tickets', [
+        $response = $this->actingAs($requester)->post('/tickets', [
             'title' => 'Принтер не печатает',
             'description' => 'Не отвечает на команды.',
-            'requester_id' => $user->id,
+            'requester_id' => $requester->id,
             'priority_id' => 2,
         ]);
 
@@ -42,28 +48,34 @@ class TicketPagesTest extends TestCase
 
         $this->assertSame(sprintf('TKT-%06d', $ticket->id), $ticket->ticket_number);
         $this->assertSame($statusNew->id, $ticket->status_id);
+        $this->assertSame($requester->id, $ticket->requester_id);
         $this->assertDatabaseHas('ticket_history', [
             'ticket_id' => $ticket->id,
+            'user_id' => $requester->id,
             'field_name' => 'status_id',
             'new_value' => 'New',
         ]);
 
-        $this->get(route('tickets.show', $ticket))
+        $this->actingAs($requester)
+            ->get(route('tickets.show', $ticket))
             ->assertOk()
-            ->assertSee('Принтер не печатает');
+            ->assertSee('Принтер не печатает')
+            ->assertDontSee('Сменить статус');
 
-        $this->post(route('tickets.comments', $ticket), [
-            'body' => 'Внутренняя заметка',
-            'user_id' => $user->id,
-            'is_internal' => true,
-        ])->assertRedirect(route('tickets.show', $ticket));
+        $this->actingAs($agent)
+            ->post(route('tickets.comments', $ticket), [
+                'body' => 'Внутренняя заметка',
+                'is_internal' => true,
+            ])
+            ->assertRedirect(route('tickets.show', $ticket));
 
         $this->assertSame(1, TicketComment::where('ticket_id', $ticket->id)->where('is_internal', true)->count());
 
-        $this->patch(route('tickets.status', $ticket), [
-            'status_id' => $statusClosed->id,
-            'user_id' => $user->id,
-        ])->assertRedirect(route('tickets.show', $ticket));
+        $this->actingAs($agent)
+            ->patch(route('tickets.status', $ticket), [
+                'status_id' => $statusClosed->id,
+            ])
+            ->assertRedirect(route('tickets.show', $ticket));
 
         $ticket->refresh();
         $this->assertSame($statusClosed->id, $ticket->status_id);
@@ -71,8 +83,17 @@ class TicketPagesTest extends TestCase
         $this->assertNotNull($ticket->closed_at);
         $this->assertDatabaseHas('ticket_history', [
             'ticket_id' => $ticket->id,
+            'user_id' => $agent->id,
             'field_name' => 'status_id',
             'new_value' => 'Closed',
         ]);
+        $this->assertSame(2, TicketHistory::where('ticket_id', $ticket->id)->count());
+
+        $this->actingAs($requester)
+            ->get(route('tickets.show', $ticket))
+            ->assertOk()
+            ->assertSee('Closed')
+            ->assertDontSee('Внутренняя заметка')
+            ->assertDontSee('История изменений');
     }
 }

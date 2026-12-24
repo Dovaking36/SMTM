@@ -21,6 +21,7 @@ class TicketServiceTest extends TestCase
         parent::setUp();
 
         $this->seed();
+        $this->useDefaultCompany();
     }
 
     public function test_tickets_are_created_with_sequential_numbers_and_initial_history(): void

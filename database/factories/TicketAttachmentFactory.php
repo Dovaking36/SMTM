@@ -2,10 +2,12 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketComment;
 use App\Models\User;
+use App\Services\CompanyContext;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,6 +18,7 @@ class TicketAttachmentFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => app(CompanyContext::class)->id() ?? Company::factory(),
             'ticket_id' => Ticket::factory(),
             'comment_id' => null,
             'user_id' => User::factory(),

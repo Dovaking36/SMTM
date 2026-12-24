@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Ticket;
+use App\Policies\TicketPolicy;
+use App\Services\CompanyContext;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +15,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(CompanyContext::class);
     }
 
     /**
@@ -19,6 +23,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::policy(Ticket::class, TicketPolicy::class);
     }
 }

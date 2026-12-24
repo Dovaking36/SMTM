@@ -22,6 +22,7 @@
     <p class="mt-4 whitespace-pre-line text-sm">{{ $ticket->description }}</p>
 </div>
 
+@can('updateStatus', $ticket)
 <div class="bg-white border rounded p-4 mt-4">
     <h2 class="font-semibold mb-2 text-sm">Сменить статус</h2>
     <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="flex flex-wrap items-end gap-2 text-sm">
@@ -35,17 +36,11 @@
                 @endforeach
             </select>
         </div>
-        <div>
-            <label class="block text-gray-500 mb-1">Кто изменил</label>
-            <select name="user_id" class="border rounded px-2 py-1">
-                @foreach ($users as $user)
-                    <option value="{{ $user->id }}">{{ $user->name }}</option>
-                @endforeach
-            </select>
-        </div>
         <button type="submit" class="px-3 py-1.5 bg-blue-600 text-white rounded">Сохранить</button>
     </form>
+    <p class="text-xs text-gray-500 mt-2">Изменение будет записано от имени {{ auth()->user()->name }}.</p>
 </div>
+@endcan
 
 <div class="bg-white border rounded p-4 mt-4">
     <h2 class="font-semibold mb-3 text-sm">Комментарии ({{ $ticket->comments->count() }})</h2>
@@ -64,25 +59,25 @@
         <p class="text-gray-500 text-sm">Комментариев нет.</p>
     @endforelse
 
+    @can('comment', $ticket)
     <form method="POST" action="{{ route('tickets.comments', $ticket) }}" class="mt-4 space-y-2 text-sm">
         @csrf
         <div>
-            <label class="block text-gray-500 mb-1">Автор</label>
-            <select name="user_id" class="border rounded px-2 py-1">
-                @foreach ($users as $user)
-                    <option value="{{ $user->id }}">{{ $user->name }}</option>
-                @endforeach
-            </select>
+            <label class="block text-gray-500 mb-1">Комментарий</label>
+            <textarea name="body" required rows="3" placeholder="Текст комментария" class="w-full border rounded px-3 py-2">{{ old('body') }}</textarea>
         </div>
-        <textarea name="body" required rows="3" placeholder="Текст комментария" class="w-full border rounded px-3 py-2">{{ old('body') }}</textarea>
-        <label class="flex items-center gap-2">
-            <input type="checkbox" name="is_internal" value="1">
-            <span>Внутренняя заметка (не видна заявителю)</span>
-        </label>
+        @can('viewInternal', $ticket)
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="is_internal" value="1">
+                <span>Внутренняя заметка (не видна заявителю)</span>
+            </label>
+        @endcan
         <button type="submit" class="px-3 py-1.5 bg-blue-600 text-white rounded">Добавить</button>
     </form>
+    @endcan
 </div>
 
+@can('viewHistory', $ticket)
 <div class="bg-white border rounded p-4 mt-4">
     <h2 class="font-semibold mb-2 text-sm">История изменений</h2>
     <ul class="text-sm text-gray-600 space-y-1">
@@ -93,4 +88,5 @@
         @endforelse
     </ul>
 </div>
+@endcan
 @endsection

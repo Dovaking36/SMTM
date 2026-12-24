@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CompanyContext;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 
@@ -20,6 +22,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => app(CompanyContext::class)->id() ?? Company::factory(),
             'role_id' => Role::factory(),
             'department_id' => null,
             'name' => fake()->name(),

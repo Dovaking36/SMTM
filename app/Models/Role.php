@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'description'])]
 class Role extends Model
 {
+    public const ADMIN = 'admin';
+
+    public const AGENT = 'agent';
+
+    public const USER = 'user';
+
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 

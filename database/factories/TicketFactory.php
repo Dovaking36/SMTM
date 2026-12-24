@@ -2,10 +2,12 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\Ticket;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
 use App\Models\User;
+use App\Services\CompanyContext;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -17,6 +19,7 @@ class TicketFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => app(CompanyContext::class)->id() ?? Company::factory(),
             'ticket_number' => 'TST-'.Str::ulid(),
             'title' => fake()->sentence(4),
             'description' => fake()->paragraph(),

@@ -28,6 +28,7 @@ class ServiceDeskModelTest extends TestCase
     public function test_dictionaries_are_seeded(): void
     {
         $this->seed();
+        $this->useDefaultCompany();
 
         $this->assertDatabaseCount('roles', 3);
         $this->assertDatabaseCount('ticket_statuses', 7);
@@ -38,6 +39,7 @@ class ServiceDeskModelTest extends TestCase
     public function test_entities_and_relationships_work_together(): void
     {
         $this->seed();
+        $this->useDefaultCompany();
 
         $role = Role::where('name', 'user')->firstOrFail();
         $status = TicketStatus::where('name', 'New')->firstOrFail();
@@ -135,6 +137,7 @@ class ServiceDeskModelTest extends TestCase
     public function test_referenced_records_cannot_be_deleted(): void
     {
         $this->seed();
+        $this->useDefaultCompany();
 
         $role = Role::where('name', 'user')->firstOrFail();
         User::factory()->create(['role_id' => $role->id]);
@@ -147,6 +150,7 @@ class ServiceDeskModelTest extends TestCase
     public function test_unique_constraints_are_enforced(): void
     {
         $this->seed();
+        $this->useDefaultCompany();
 
         $role = Role::where('name', 'user')->firstOrFail();
         User::factory()->create(['role_id' => $role->id]);

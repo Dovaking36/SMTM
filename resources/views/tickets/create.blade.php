@@ -18,12 +18,16 @@
 
     <div class="grid grid-cols-2 gap-3">
         <div>
-            <label class="block text-sm mb-1">Заявитель *</label>
-            <select name="requester_id" required class="w-full border rounded px-3 py-2">
-                @foreach ($users as $user)
-                    <option value="{{ $user->id }}" @selected(old('requester_id') == $user->id)>{{ $user->name }}</option>
-                @endforeach
-            </select>
+            <label class="block text-sm mb-1">Заявитель {{ auth()->user()->isStaff() ? '*' : '' }}</label>
+            @if (auth()->user()->isStaff())
+                <select name="requester_id" required class="w-full border rounded px-3 py-2">
+                    @foreach ($users as $user)
+                        <option value="{{ $user->id }}" @selected(old('requester_id', auth()->id()) == $user->id)>{{ $user->name }}</option>
+                    @endforeach
+                </select>
+            @else
+                <p class="w-full border rounded px-3 py-2 bg-gray-50">{{ auth()->user()->name }}</p>
+            @endif
         </div>
         <div>
             <label class="block text-sm mb-1">Приоритет *</label>

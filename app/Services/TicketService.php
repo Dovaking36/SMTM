@@ -13,12 +13,16 @@ use App\Models\TicketHistory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
 use App\Models\User;
+use App\Services\Concerns\InteractsWithCompanyContext;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class TicketService
 {
+    use InteractsWithCompanyContext;
+
     public function __construct(private readonly TicketNumberGenerator $numbers) {}
 
     /**
@@ -26,7 +30,20 @@ class TicketService
      */
     public function create(array $data, ?User $actor = null): Ticket
     {
+        $this->companyId();
+        $this->ensureActorBelongsToCompany($actor);
+
         return DB::transaction(function () use ($data, $actor): Ticket {
+            $this->validateReferences($data, [
+                'requester_id',
+                'priority_id',
+                'assignee_id',
+                'department_id',
+                'category_id',
+                'asset_id',
+                'sla_policy_id',
+            ]);
+
             $status = isset($data['status_id'])
                 ? TicketStatus::query()->findOrFail($data['status_id'])
                 : TicketStatus::query()->where('name', 'New')->firstOrFail();
@@ -58,7 +75,11 @@ class TicketService
 
     public function updateStatus(Ticket $ticket, TicketStatus $status, User $actor): Ticket
     {
+        $this->companyId();
+        $this->ensureActorBelongsToCompany($actor);
+
         return DB::transaction(function () use ($ticket, $status, $actor): Ticket {
+            $status = TicketStatus::query()->findOrFail($status->id);
             $lockedTicket = Ticket::query()->whereKey($ticket->getKey())->lockForUpdate()->firstOrFail();
 
             if ((int) $lockedTicket->status_id === (int) $status->id) {
@@ -77,6 +98,13 @@ class TicketService
 
     public function assign(Ticket $ticket, ?User $assignee, User $actor): Ticket
     {
+        $this->companyId();
+        $this->ensureActorBelongsToCompany($actor);
+
+        if ($assignee !== null) {
+            $assignee = User::query()->findOrFail($assignee->id);
+        }
+
         return DB::transaction(function () use ($ticket, $assignee, $actor): Ticket {
             $lockedTicket = Ticket::query()->whereKey($ticket->getKey())->lockForUpdate()->firstOrFail();
 
@@ -101,9 +129,21 @@ class TicketService
      */
     public function updateDetails(Ticket $ticket, array $changes, User $actor): Ticket
     {
+        $this->companyId();
+        $this->ensureActorBelongsToCompany($actor);
+
         $changes = Arr::only($changes, [
             'title',
             'description',
+            'assignee_id',
+            'department_id',
+            'category_id',
+            'priority_id',
+            'asset_id',
+            'sla_policy_id',
+        ]);
+
+        $this->validateReferences($changes, [
             'assignee_id',
             'department_id',
             'category_id',
@@ -143,10 +183,14 @@ class TicketService
 
     public function addComment(Ticket $ticket, User $author, string $body, bool $isInternal = false): TicketComment
     {
+        $this->companyId();
+        $this->ensureActorBelongsToCompany($author);
+
         return DB::transaction(function () use ($ticket, $author, $body, $isInternal): TicketComment {
             $lockedTicket = Ticket::query()->whereKey($ticket->getKey())->lockForUpdate()->firstOrFail();
 
             $comment = TicketComment::query()->create([
+                'company_id' => $lockedTicket->company_id,
                 'ticket_id' => $lockedTicket->id,
                 'user_id' => $author->id,
                 'body' => $body,
@@ -166,12 +210,24 @@ class TicketService
      */
     public function addAttachment(Ticket $ticket, User $uploader, array $data, ?TicketComment $comment = null): TicketAttachment
     {
-        if ($comment !== null && (int) $comment->ticket_id !== (int) $ticket->id) {
-            throw new InvalidArgumentException('The comment does not belong to the given ticket.');
+        $this->companyId();
+        $this->ensureActorBelongsToCompany($uploader);
+
+        $ownedTicket = Ticket::query()->findOrFail($ticket->id);
+
+        if ($comment !== null) {
+            $ownedComment = TicketComment::query()->findOrFail($comment->id);
+
+            if ((int) $ownedComment->ticket_id !== (int) $ownedTicket->id) {
+                throw new InvalidArgumentException('The comment does not belong to the given ticket.');
+            }
+
+            $comment = $ownedComment;
         }
 
         return TicketAttachment::query()->create([
-            'ticket_id' => $ticket->id,
+            'company_id' => $ownedTicket->company_id,
+            'ticket_id' => $ownedTicket->id,
             'comment_id' => $comment?->id,
             'user_id' => $uploader->id,
             'file_name' => $data['file_name'],
@@ -227,11 +283,46 @@ class TicketService
     private function recordHistory(Ticket $ticket, User|int $actor, string $field, ?string $oldValue, ?string $newValue): void
     {
         TicketHistory::query()->create([
+            'company_id' => $ticket->company_id,
             'ticket_id' => $ticket->id,
             'user_id' => $actor instanceof User ? $actor->id : $actor,
             'field_name' => $field,
             'old_value' => $oldValue,
             'new_value' => $newValue,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $fields
+     */
+    private function validateReferences(array $data, array $fields): void
+    {
+        $models = [
+            'requester_id' => User::class,
+            'assignee_id' => User::class,
+            'department_id' => Department::class,
+            'category_id' => TicketCategory::class,
+            'priority_id' => TicketPriority::class,
+            'asset_id' => Asset::class,
+            'sla_policy_id' => SlaPolicy::class,
+        ];
+
+        foreach ($fields as $field) {
+            if (! array_key_exists($field, $data) || $data[$field] === null) {
+                continue;
+            }
+
+            /** @var class-string<Model> $modelClass */
+            $modelClass = $models[$field];
+            $modelClass::query()->findOrFail($data[$field]);
+        }
+    }
+
+    private function ensureActorBelongsToCompany(?User $actor): void
+    {
+        if ($actor !== null && (int) $actor->company_id !== $this->companyId()) {
+            throw new InvalidArgumentException('The actor does not belong to the current company.');
+        }
     }
 }

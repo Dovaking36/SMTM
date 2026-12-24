@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ArticleStatus;
 use App\Models\Asset;
+use App\Models\Company;
 use App\Models\Department;
 use App\Models\KnowledgeBaseArticle;
 use App\Models\Role;
@@ -30,6 +31,9 @@ class ServiceLayerTest extends TestCase
 
     public function test_factories_create_valid_models_for_every_entity(): void
     {
+        $company = Company::factory()->create();
+        $this->useCompany($company);
+
         $department = Department::factory()->create();
         $role = Role::factory()->create();
         $user = User::factory()->create(['role_id' => $role->id, 'department_id' => $department->id]);
@@ -70,6 +74,7 @@ class ServiceLayerTest extends TestCase
     public function test_user_service_creates_updates_and_toggles_users(): void
     {
         $this->seed();
+        $this->useDefaultCompany();
 
         $service = app(UserService::class);
         $department = Department::factory()->create();
@@ -107,6 +112,7 @@ class ServiceLayerTest extends TestCase
     public function test_asset_service_manages_assets(): void
     {
         $service = app(AssetService::class);
+        $this->useCompany(Company::factory()->create());
         $department = Department::factory()->create();
         $user = User::factory()->create(['role_id' => Role::factory()->create()->id]);
 
@@ -136,6 +142,7 @@ class ServiceLayerTest extends TestCase
     public function test_knowledge_base_service_handles_draft_publish_and_archive(): void
     {
         $service = app(KnowledgeBaseService::class);
+        $this->useCompany(Company::factory()->create());
         $author = User::factory()->create(['role_id' => Role::factory()->create()->id]);
 
         $article = $service->create([
@@ -172,6 +179,7 @@ class ServiceLayerTest extends TestCase
 
     public function test_query_scopes_filter_records(): void
     {
+        $this->useCompany(Company::factory()->create());
         $role = Role::factory()->create();
         $requester = User::factory()->create(['role_id' => $role->id]);
         $assignee = User::factory()->create(['role_id' => $role->id]);

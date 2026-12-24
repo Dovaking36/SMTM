@@ -3,8 +3,10 @@
 namespace Database\Factories;
 
 use App\Models\Asset;
+use App\Models\Company;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\CompanyContext;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -15,6 +17,7 @@ class AssetFactory extends Factory
     public function definition(): array
     {
         return [
+            'company_id' => app(CompanyContext::class)->id() ?? Company::factory(),
             'asset_tag' => strtoupper(fake()->unique()->bothify('AST-####-??')),
             'type' => fake()->randomElement(['Laptop', 'Desktop', 'Monitor', 'Printer']),
             'name' => fake()->words(3, true),

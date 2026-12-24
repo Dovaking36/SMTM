@@ -10,7 +10,16 @@
 <div class="max-w-5xl mx-auto p-6">
     <header class="flex items-center justify-between mb-6">
         <a href="{{ route('tickets.index') }}" class="text-xl font-semibold">SMTM · Service Desk</a>
-        <a href="{{ route('tickets.create') }}" class="px-3 py-2 bg-blue-600 text-white rounded">+ Новая заявка</a>
+        @auth
+            <div class="flex items-center gap-3 text-sm">
+                <span class="text-gray-600">{{ auth()->user()->name }} · {{ auth()->user()->role?->name }}</span>
+                <a href="{{ route('tickets.create') }}" class="px-3 py-2 bg-blue-600 text-white rounded">+ Новая заявка</a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="px-3 py-2 border rounded">Выйти</button>
+                </form>
+            </div>
+        @endauth
     </header>
 
     @if ($errors->any())
