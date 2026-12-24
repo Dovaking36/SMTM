@@ -39,7 +39,6 @@ class TicketPagesTest extends TestCase
         $response = $this->actingAs($requester)->post('/tickets', [
             'title' => 'Принтер не печатает',
             'description' => 'Не отвечает на команды.',
-            'requester_id' => $requester->id,
             'priority_id' => 2,
         ]);
 
@@ -95,5 +94,32 @@ class TicketPagesTest extends TestCase
             ->assertSee('Closed')
             ->assertDontSee('Внутренняя заметка')
             ->assertDontSee('История изменений');
+    }
+
+    public function test_requester_is_always_the_creator_even_if_requester_id_is_posted(): void
+    {
+        $this->seed();
+
+        $agent = User::where('email', 'agent@example.com')->firstOrFail();
+        $otherUser = User::where('email', 'company@example.com')->firstOrFail();
+
+        $this->actingAs($agent)
+            ->get(route('tickets.create'))
+            ->assertOk()
+            ->assertDontSee('Заявитель');
+
+        $this->actingAs($agent)
+            ->post(route('tickets.store'), [
+                'title' => 'Заявка от сотрудника',
+                'description' => 'Описание',
+                'requester_id' => $otherUser->id,
+                'priority_id' => 2,
+            ])
+            ->assertRedirect();
+
+        $ticket = Ticket::latest('id')->firstOrFail();
+
+        $this->assertSame($agent->id, $ticket->requester_id);
+        $this->assertNotSame($otherUser->id, $ticket->requester_id);
     }
 }

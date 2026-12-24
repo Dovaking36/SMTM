@@ -37,19 +37,6 @@
 
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>
-                    <label for="requester_id" class="mb-1.5 block text-sm font-medium text-slate-700">Заявитель @if (auth()->user()->isStaff()) <span class="text-rose-600">*</span> @endif</label>
-                    @if (auth()->user()->isStaff())
-                        <select id="requester_id" name="requester_id" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
-                            @foreach ($users as $user)
-                                <option value="{{ $user->id }}" @selected(old('requester_id', auth()->id()) == $user->id)>{{ $user->name }}</option>
-                            @endforeach
-                        </select>
-                    @else
-                        <p class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">{{ auth()->user()->name }}</p>
-                    @endif
-                </div>
-
-                <div>
                     <label for="priority_id" class="mb-1.5 block text-sm font-medium text-slate-700">Приоритет <span class="text-rose-600">*</span></label>
                     <select id="priority_id" name="priority_id" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
                         @foreach ($priorities as $priority)

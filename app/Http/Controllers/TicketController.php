@@ -42,12 +42,7 @@ class TicketController extends Controller
     {
         Gate::authorize('create', Ticket::class);
 
-        $user = $request->user();
-
         return view('tickets.create', [
-            'users' => $user->isStaff()
-                ? User::active()->orderBy('name')->get(['id', 'name'])
-                : new Collection,
             'priorities' => TicketPriority::active()->ordered()->get(['id', 'name']),
             'categories' => TicketCategory::active()->orderBy('name')->get(['id', 'parent_id', 'name']),
             'departments' => Department::active()->orderBy('name')->get(['id', 'name']),
@@ -64,17 +59,12 @@ class TicketController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'requester_id' => $user->isStaff()
-                ? ['required', Rule::exists('users', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))]
-                : ['nullable'],
             'priority_id' => ['required', Rule::exists('ticket_priorities', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'category_id' => ['nullable', Rule::exists('ticket_categories', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('company_id', $companyId)->where('is_active', true))],
         ]);
 
-        if (! $user->isStaff()) {
-            $data['requester_id'] = $user->id;
-        }
+        $data['requester_id'] = $user->id;
 
         $ticket = $this->tickets->create($data, $user);
 

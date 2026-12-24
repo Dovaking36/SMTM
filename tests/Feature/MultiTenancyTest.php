@@ -246,10 +246,9 @@ class MultiTenancyTest extends TestCase
             ->post(route('tickets.store'), [
                 'title' => 'Заявка с чужим приоритетом',
                 'description' => 'Описание',
-                'requester_id' => $requesterB->id,
                 'priority_id' => $priorityB->id,
             ])
-            ->assertSessionHasErrors(['requester_id', 'priority_id']);
+            ->assertSessionHasErrors(['priority_id']);
 
         $this->actingAs($agentA)
             ->get(route('tickets.show', $ticketA))
