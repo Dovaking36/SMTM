@@ -70,18 +70,6 @@ class KnowledgeBaseService
         return $article->refresh();
     }
 
-    public function archive(KnowledgeBaseArticle $article): KnowledgeBaseArticle
-    {
-        $this->ensureSameCompany($article);
-
-        $article->update([
-            'status' => ArticleStatus::Archived->value,
-            'is_public' => false,
-        ]);
-
-        return $article->refresh();
-    }
-
     private function normalizeStatus(string|ArticleStatus $status): string
     {
         if ($status instanceof ArticleStatus) {

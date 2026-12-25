@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -140,6 +141,162 @@ class CompanyUsersTest extends TestCase
             Company::where('name', 'SMTM')->value('id'),
             $user->refresh()->company_id,
         );
+    }
+
+    public function test_company_admin_can_change_member_role(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $member = User::where('email', 'user@example.com')->firstOrFail();
+        $employeeRole = Role::where('name', Role::EMPLOYEE)->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.users.update', [$company, $member->id]), [
+                'role_id' => $employeeRole->id,
+            ])
+            ->assertRedirect(route('companies.users', $company))
+            ->assertSessionHas('status');
+
+        $this->assertSame($employeeRole->id, $member->refresh()->role_id);
+    }
+
+    public function test_company_admin_cannot_change_own_role_or_app_admin_role(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $companyAdmin = $this->companyAdmin();
+        $appAdmin = User::where('email', 'admin@example.com')->firstOrFail();
+        $userRole = Role::where('name', Role::USER)->firstOrFail();
+
+        $this->actingAs($companyAdmin)
+            ->patch(route('companies.users.update', [$company, $companyAdmin->id]), [
+                'role_id' => $userRole->id,
+            ])
+            ->assertSessionHasErrors('role_id');
+
+        $this->actingAs($companyAdmin)
+            ->patch(route('companies.users.update', [$company, $appAdmin->id]), [
+                'role_id' => $userRole->id,
+            ])
+            ->assertForbidden();
+
+        $this->assertSame(Role::APP_ADMIN, $appAdmin->refresh()->role?->name);
+    }
+
+    public function test_company_admin_can_deactivate_and_reactivate_member(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $member = User::where('email', 'user@example.com')->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.users.active', [$company, $member->id]), ['is_active' => '0'])
+            ->assertRedirect(route('companies.users', $company));
+
+        $this->assertFalse($member->refresh()->is_active);
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.users.active', [$company, $member->id]), ['is_active' => '1'])
+            ->assertRedirect(route('companies.users', $company));
+
+        $this->assertTrue($member->refresh()->is_active);
+    }
+
+    public function test_company_admin_cannot_deactivate_or_remove_self(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $companyAdmin = $this->companyAdmin();
+
+        $this->actingAs($companyAdmin)
+            ->patch(route('companies.users.active', [$company, $companyAdmin->id]), ['is_active' => '0'])
+            ->assertSessionHasErrors('is_active');
+
+        $this->actingAs($companyAdmin)
+            ->delete(route('companies.users.destroy', [$company, $companyAdmin->id]))
+            ->assertSessionHasErrors('user');
+
+        $this->assertTrue($companyAdmin->refresh()->is_active);
+        $this->assertTrue($companyAdmin->companies()->whereKey($company->id)->exists());
+    }
+
+    public function test_company_admin_cannot_deactivate_or_remove_app_admin(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $appAdmin = User::where('email', 'admin@example.com')->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.users.active', [$company, $appAdmin->id]), ['is_active' => '0'])
+            ->assertForbidden();
+
+        $this->actingAs($this->companyAdmin())
+            ->delete(route('companies.users.destroy', [$company, $appAdmin->id]))
+            ->assertForbidden();
+
+        $this->assertTrue($appAdmin->refresh()->is_active);
+        $this->assertTrue($appAdmin->companies()->whereKey($company->id)->exists());
+    }
+
+    public function test_company_admin_can_remove_member_from_company(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $member = User::where('email', 'user@example.com')->firstOrFail();
+
+        $this->actingAs($this->companyAdmin())
+            ->delete(route('companies.users.destroy', [$company, $member->id]))
+            ->assertRedirect(route('companies.users', $company))
+            ->assertSessionHas('status');
+
+        $member->refresh();
+
+        $this->assertFalse($member->companies()->whereKey($company->id)->exists());
+        $this->assertNull($member->company_id);
+    }
+
+    public function test_removed_member_keeps_their_other_company(): void
+    {
+        $smtm = Company::where('name', 'SMTM')->firstOrFail();
+        $otherCompany = Company::factory()->create(['name' => 'OtherCo']);
+
+        $member = User::factory()->create([
+            'email' => 'nomad@example.com',
+            'company_id' => $smtm->id,
+        ]);
+        $member->companies()->attach($otherCompany->id);
+
+        $this->actingAs($this->companyAdmin())
+            ->delete(route('companies.users.destroy', [$smtm, $member->id]))
+            ->assertRedirect(route('companies.users', $smtm));
+
+        $member->refresh();
+
+        $this->assertFalse($member->companies()->whereKey($smtm->id)->exists());
+        $this->assertSame($otherCompany->id, $member->company_id);
+    }
+
+    public function test_non_member_cannot_be_removed_or_edited(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $otherCompany = Company::factory()->create(['name' => 'OtherCo']);
+
+        $stranger = app(CompanyContext::class)->run($otherCompany, fn (): User => User::factory()->create(['email' => 'stranger@example.com']));
+
+        $this->actingAs($this->companyAdmin())
+            ->delete(route('companies.users.destroy', [$company, $stranger->id]))
+            ->assertNotFound();
+
+        $this->actingAs($this->companyAdmin())
+            ->patch(route('companies.users.active', [$company, $stranger->id]), ['is_active' => '0'])
+            ->assertNotFound();
+    }
+
+    public function test_employee_cannot_remove_members(): void
+    {
+        $company = Company::where('name', 'SMTM')->firstOrFail();
+        $employee = User::where('email', 'agent@example.com')->firstOrFail();
+        $member = User::where('email', 'user@example.com')->firstOrFail();
+
+        $this->actingAs($employee)
+            ->delete(route('companies.users.destroy', [$company, $member->id]))
+            ->assertForbidden();
+
+        $this->assertTrue($member->refresh()->companies()->whereKey($company->id)->exists());
     }
 
     private function companyAdmin(): User

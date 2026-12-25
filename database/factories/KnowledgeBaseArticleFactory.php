@@ -34,12 +34,4 @@ class KnowledgeBaseArticleFactory extends Factory
             'is_public' => true,
         ]);
     }
-
-    public function archived(): static
-    {
-        return $this->state(fn (array $attributes): array => [
-            'status' => ArticleStatus::Archived->value,
-            'is_public' => false,
-        ]);
-    }
 }

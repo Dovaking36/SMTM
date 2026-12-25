@@ -61,6 +61,9 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
 
     Route::get('/companies/{company}/users', [CompanyUserController::class, 'index'])->name('companies.users');
     Route::post('/companies/{company}/users', [CompanyUserController::class, 'store'])->name('companies.users.store');
+    Route::patch('/companies/{company}/users/{userId}', [CompanyUserController::class, 'updateRole'])->name('companies.users.update');
+    Route::patch('/companies/{company}/users/{userId}/active', [CompanyUserController::class, 'toggleActive'])->name('companies.users.active');
+    Route::delete('/companies/{company}/users/{userId}', [CompanyUserController::class, 'destroy'])->name('companies.users.destroy');
     Route::post('/company/switch', [CompanyUserController::class, 'switchCompany'])->name('company.switch');
 
     Route::get('/companies/{company}/departments', [CompanyDepartmentController::class, 'index'])->name('companies.departments');

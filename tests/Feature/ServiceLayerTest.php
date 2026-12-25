@@ -105,7 +105,7 @@ class ServiceLayerTest extends TestCase
         $this->assertNotNull($user->last_login_at);
     }
 
-    public function test_knowledge_base_service_handles_draft_publish_and_archive(): void
+    public function test_knowledge_base_service_handles_draft_and_publish(): void
     {
         $service = app(KnowledgeBaseService::class);
         $this->useCompany(Company::factory()->create());
@@ -134,10 +134,6 @@ class ServiceLayerTest extends TestCase
         ]);
         $this->assertSame('Draft', $article->status);
         $this->assertSame('Обновлённая инструкция', $article->title);
-
-        $article = $service->archive($article);
-        $this->assertSame(ArticleStatus::Archived->value, $article->status);
-        $this->assertFalse($article->is_public);
 
         $this->expectException(InvalidArgumentException::class);
         $service->update($article, ['status' => 'Unknown']);

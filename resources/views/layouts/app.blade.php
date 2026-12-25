@@ -107,28 +107,160 @@
     </header>
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        @if (session('status'))
-            <div class="mx-auto mb-6 max-w-5xl">
-                <div role="status" class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                    <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="none">
-                        <path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <span>{{ session('status') }}</span>
-                </div>
-            </div>
-        @endif
+        @if (session('status') || $errors->any())
+            <div class="pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3 sm:w-full">
+                @if (session('status'))
+                    <div data-toast data-toast-delay="5000" role="status" aria-live="polite" aria-atomic="true"
+                         class="toast toast-enter pointer-events-auto flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-lg shadow-emerald-900/5">
+                        <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="none">
+                            <path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p class="min-w-0 flex-1 break-words">{{ session('status') }}</p>
+                        <button type="button" data-toast-close aria-label="Закрыть уведомление"
+                                class="-mt-1 -mr-1 shrink-0 rounded-md p-1 text-emerald-700 transition hover:bg-emerald-100 hover:text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="none">
+                                <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                @endif
 
-        @if ($errors->any())
-            <div class="mx-auto mb-6 max-w-5xl">
-                <div role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                    <p class="font-semibold">Проверьте введённые данные</p>
-                    <ul class="mt-2 list-inside list-disc space-y-1">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
+                @if ($errors->any())
+                    <div data-toast data-toast-delay="8000" role="alert" aria-live="assertive" aria-atomic="true"
+                         class="toast toast-enter pointer-events-auto flex max-h-[calc(100vh-2rem)] items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-lg shadow-rose-900/5">
+                        <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-rose-600" viewBox="0 0 20 20" fill="none">
+                            <path d="M10 6.5v4.25M10 13.75h.01M10 3.5 2.75 16h14.5L10 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold">Проверьте введённые данные</p>
+                            <ul class="mt-2 max-h-48 list-inside list-disc space-y-1 overflow-y-auto pr-1">
+                                @foreach ($errors->all() as $error)
+                                    <li class="break-words">{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        <button type="button" data-toast-close aria-label="Закрыть уведомление"
+                                class="-mt-1 -mr-1 shrink-0 rounded-md p-1 text-rose-700 transition hover:bg-rose-100 hover:text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="none">
+                                <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                @endif
             </div>
+
+            <style>
+                @keyframes toast-in {
+                    from { opacity: 0; transform: translateX(1rem); }
+                    to { opacity: 1; transform: translateX(0); }
+                }
+                .toast {
+                    transition: opacity 0.3s ease, transform 0.3s ease;
+                }
+                .toast-enter {
+                    animation: toast-in 0.25s ease-out both;
+                }
+                .toast-leave {
+                    opacity: 0;
+                    transform: translateX(1rem);
+                    pointer-events: none;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .toast-enter { animation: none; }
+                    .toast { transition: none; }
+                }
+            </style>
+
+            <script>
+                (function () {
+                    var toasts = document.querySelectorAll('[data-toast]');
+                    if (!toasts.length) {
+                        return;
+                    }
+
+                    toasts.forEach(function (toast) {
+                        var remaining = parseInt(toast.getAttribute('data-toast-delay') || '0', 10);
+                        var timer = null;
+                        var startedAt = null;
+                        var hiding = false;
+
+                        function pause() {
+                            if (timer === null) {
+                                return;
+                            }
+                            clearTimeout(timer);
+                            timer = null;
+                            if (startedAt !== null) {
+                                remaining -= Date.now() - startedAt;
+                                startedAt = null;
+                            }
+                        }
+
+                        function dismiss() {
+                            if (hiding) {
+                                return;
+                            }
+                            hiding = true;
+                            pause();
+
+                            toast.classList.add('toast-leave');
+
+                            var removed = false;
+                            function remove() {
+                                if (removed) {
+                                    return;
+                                }
+                                removed = true;
+                                if (toast.parentNode) {
+                                    toast.parentNode.removeChild(toast);
+                                }
+                            }
+
+                            toast.addEventListener('transitionend', function (event) {
+                                if (event.target === toast) {
+                                    remove();
+                                }
+                            });
+                            setTimeout(remove, 400);
+                        }
+
+                        function schedule() {
+                            if (hiding || remaining <= 0) {
+                                return;
+                            }
+                            startedAt = Date.now();
+                            timer = setTimeout(dismiss, remaining);
+                        }
+
+                        function resume() {
+                            if (hiding || timer !== null) {
+                                return;
+                            }
+                            if (remaining <= 0) {
+                                dismiss();
+                            } else {
+                                schedule();
+                            }
+                        }
+
+                        var close = toast.querySelector('[data-toast-close]');
+                        if (close) {
+                            close.addEventListener('click', dismiss);
+                        }
+
+                        toast.addEventListener('mouseenter', pause);
+                        toast.addEventListener('mouseleave', resume);
+                        toast.addEventListener('focusin', pause);
+                        toast.addEventListener('focusout', function (event) {
+                            if (!toast.contains(event.relatedTarget)) {
+                                resume();
+                            }
+                        });
+
+                        schedule();
+                    });
+                })();
+            </script>
         @endif
 
         @yield('content')
