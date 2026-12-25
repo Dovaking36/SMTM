@@ -96,27 +96,30 @@ class AppAdminPanelTest extends TestCase
         [$company, $foreignTicket] = $this->createForeignTicket();
         $this->clearCompanyContext();
 
+        // «New» — статус есть у обеих компаний: должны показаться обе заявки.
         $this->actingAs($this->appAdmin())
-            ->get(route('admin.tickets.index'))
+            ->get(route('admin.tickets.index', ['status' => 'New']))
             ->assertOk()
-            ->assertSee('ForeignOnly')
-            ->assertSee('Closed');
+            ->assertSee($foreignTicket->title)
+            ->assertSee($defaultTicket->title);
 
-        $foreignStatusId = TicketStatus::where('name', 'New')->where('company_id', $company->id)->value('id');
+        $foreignTicket->update([
+            'status_id' => TicketStatus::where('name', 'ForeignOnly')->value('id'),
+        ]);
 
+        // Статус только чужой компании.
         $this->actingAs($this->appAdmin())
-            ->get(route('admin.tickets.index', ['status_id' => $foreignStatusId]))
+            ->get(route('admin.tickets.index', ['status' => 'ForeignOnly']))
             ->assertOk()
             ->assertSee($foreignTicket->title)
             ->assertDontSee($defaultTicket->title);
 
-        $foreignPriorityId = TicketPriority::where('name', 'Normal')->where('company_id', $company->id)->value('id');
-
+        // «Normal» — приоритет есть у обеих компаний: обе заявки.
         $this->actingAs($this->appAdmin())
-            ->get(route('admin.tickets.index', ['priority_id' => $foreignPriorityId]))
+            ->get(route('admin.tickets.index', ['priority' => 'Normal']))
             ->assertOk()
             ->assertSee($foreignTicket->title)
-            ->assertDontSee($defaultTicket->title);
+            ->assertSee($defaultTicket->title);
     }
 
     public function test_status_and_priority_options_are_scoped_to_selected_company(): void

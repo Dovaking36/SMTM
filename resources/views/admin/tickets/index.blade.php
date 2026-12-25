@@ -9,7 +9,7 @@
     <div>
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">Администрирование</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Все заявки</h1>
-        <p class="mt-2 text-sm text-slate-500">Заявки всех компаний с фильтрами по компании, статусу и приоритету и сортировкой по статусу или приоритету — фильтры работают и по всем компаниям сразу.</p>
+        <p class="mt-2 text-sm text-slate-500">Заявки всех компаний с фильтрами по компании, статусу и приоритету и сортировкой по статусу или приоритету — при «Все компании» фильтр берёт заявки по имени статуса/приоритета сразу из всех компаний.</p>
     </div>
 
     <form method="GET" action="{{ route('admin.tickets.index') }}" class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4 sm:p-6">
@@ -23,16 +23,12 @@
             </select>
         </div>
         <div>
-            <label for="status_id" class="mb-1.5 block text-xs font-medium text-slate-600">Статус</label>
-            <select id="status_id" name="status_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+            <label for="status" class="mb-1.5 block text-xs font-medium text-slate-600">Статус</label>
+            <select id="status" name="{{ $companyId === null ? 'status' : 'status_id' }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
                 <option value="">Все статусы</option>
                 @if ($companyId === null)
-                    @foreach ($statuses->groupBy('company.name') as $companyName => $companyStatuses)
-                        <optgroup label="{{ $companyName }}">
-                            @foreach ($companyStatuses as $status)
-                                <option value="{{ $status->id }}" @selected(request('status_id') == $status->id)>{{ $status->name }}</option>
-                            @endforeach
-                        </optgroup>
+                    @foreach ($statuses as $statusName)
+                        <option value="{{ $statusName }}" @selected(request('status') === $statusName)>{{ $statusName }}</option>
                     @endforeach
                 @else
                     @foreach ($statuses as $status)
@@ -42,16 +38,12 @@
             </select>
         </div>
         <div>
-            <label for="priority_id" class="mb-1.5 block text-xs font-medium text-slate-600">Приоритет</label>
-            <select id="priority_id" name="priority_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+            <label for="priority" class="mb-1.5 block text-xs font-medium text-slate-600">Приоритет</label>
+            <select id="priority" name="{{ $companyId === null ? 'priority' : 'priority_id' }}" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
                 <option value="">Все приоритеты</option>
                 @if ($companyId === null)
-                    @foreach ($priorities->groupBy('company.name') as $companyName => $companyPriorities)
-                        <optgroup label="{{ $companyName }}">
-                            @foreach ($companyPriorities as $priority)
-                                <option value="{{ $priority->id }}" @selected(request('priority_id') == $priority->id)>{{ $priority->name }}</option>
-                            @endforeach
-                        </optgroup>
+                    @foreach ($priorities as $priorityName)
+                        <option value="{{ $priorityName }}" @selected(request('priority') === $priorityName)>{{ $priorityName }}</option>
                     @endforeach
                 @else
                     @foreach ($priorities as $priority)

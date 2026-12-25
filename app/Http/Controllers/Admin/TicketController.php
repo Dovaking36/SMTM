@@ -25,12 +25,17 @@ class TicketController extends Controller
             $sort = null;
         }
 
+        $statusName = $companyId === null ? $request->string('status')->toString() : null;
+        $priorityName = $companyId === null ? $request->string('priority')->toString() : null;
+
         $tickets = Ticket::query()
             ->select('tickets.*')
             ->with(['company', 'status', 'priority', 'requester', 'assignee'])
             ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
-            ->when($request->integer('status_id'), fn ($query, $statusId) => $query->where('status_id', $statusId))
-            ->when($request->integer('priority_id'), fn ($query, $priorityId) => $query->where('priority_id', $priorityId))
+            ->when($companyId !== null && $request->integer('status_id'), fn ($query, $statusId) => $query->where('status_id', $statusId))
+            ->when($statusName !== null && $statusName !== '', fn ($query) => $query->whereHas('status', fn ($query) => $query->where('name', $statusName)))
+            ->when($companyId !== null && $request->integer('priority_id'), fn ($query, $priorityId) => $query->where('priority_id', $priorityId))
+            ->when($priorityName !== null && $priorityName !== '', fn ($query) => $query->whereHas('priority', fn ($query) => $query->where('name', $priorityName)))
             ->when($sort !== null, function ($query) use ($sort) {
                 $query->leftJoin('ticket_priorities', 'ticket_priorities.id', '=', 'tickets.priority_id')
                     ->leftJoin('ticket_statuses', 'ticket_statuses.id', '=', 'tickets.status_id');
@@ -48,23 +53,24 @@ class TicketController extends Controller
 
         $companies = Company::query()->orderBy('name')->get(['id', 'name']);
 
-        $statuses = TicketStatus::query()
-            ->join('companies', 'companies.id', '=', 'ticket_statuses.company_id')
-            ->select('ticket_statuses.*')
-            ->when($companyId !== null, fn ($query) => $query->where('ticket_statuses.company_id', $companyId))
-            ->with('company')
-            ->orderBy('companies.name')
-            ->orderBy('ticket_statuses.sort_order')
-            ->get();
+        if ($companyId === null) {
+            $statuses = TicketStatus::query()
+                ->select('name')
+                ->selectRaw('MIN(sort_order) AS sort')
+                ->groupBy('name')
+                ->orderBy('sort')
+                ->pluck('name');
 
-        $priorities = TicketPriority::query()
-            ->join('companies', 'companies.id', '=', 'ticket_priorities.company_id')
-            ->select('ticket_priorities.*')
-            ->when($companyId !== null, fn ($query) => $query->where('ticket_priorities.company_id', $companyId))
-            ->with('company')
-            ->orderBy('companies.name')
-            ->orderBy('ticket_priorities.level')
-            ->get();
+            $priorities = TicketPriority::query()
+                ->select('name')
+                ->selectRaw('MIN(level) AS level')
+                ->groupBy('name')
+                ->orderBy('level')
+                ->pluck('name');
+        } else {
+            $statuses = TicketStatus::query()->where('company_id', $companyId)->orderBy('sort_order')->get();
+            $priorities = TicketPriority::query()->where('company_id', $companyId)->orderBy('level')->get();
+        }
 
         return view('admin.tickets.index', compact('tickets', 'companies', 'statuses', 'priorities', 'companyId'));
     }
