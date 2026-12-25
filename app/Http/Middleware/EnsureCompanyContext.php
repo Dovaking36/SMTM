@@ -67,7 +67,7 @@ class EnsureCompanyContext
      */
     private function handleAppAdmin(Request $request, User $user, Closure $next): Response
     {
-        if ($request->is('admin*') || $request->is('companies*') || $request->routeIs('company.switch')) {
+        if ($request->is('admin*') || $request->is('companies*') || $request->routeIs('company.switch') || $request->routeIs('profile.*')) {
             return $next($request);
         }
 
