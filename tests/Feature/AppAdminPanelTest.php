@@ -90,6 +90,35 @@ class AppAdminPanelTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_filters_work_across_all_companies(): void
+    {
+        $defaultTicket = $this->createDefaultTicket();
+        [$company, $foreignTicket] = $this->createForeignTicket();
+        $this->clearCompanyContext();
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index'))
+            ->assertOk()
+            ->assertSee('ForeignOnly')
+            ->assertSee('Closed');
+
+        $foreignStatusId = TicketStatus::where('name', 'New')->where('company_id', $company->id)->value('id');
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index', ['status_id' => $foreignStatusId]))
+            ->assertOk()
+            ->assertSee($foreignTicket->title)
+            ->assertDontSee($defaultTicket->title);
+
+        $foreignPriorityId = TicketPriority::where('name', 'Normal')->where('company_id', $company->id)->value('id');
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index', ['priority_id' => $foreignPriorityId]))
+            ->assertOk()
+            ->assertSee($foreignTicket->title)
+            ->assertDontSee($defaultTicket->title);
+    }
+
     public function test_status_and_priority_options_are_scoped_to_selected_company(): void
     {
         $this->createDefaultTicket();
