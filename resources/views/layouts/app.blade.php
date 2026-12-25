@@ -77,13 +77,13 @@
                 </nav>
 
                 <div class="ml-auto flex items-center gap-3 sm:ml-0">
-                    <div class="hidden text-right sm:block">
+                    <a href="{{ route('profile.edit') }}" class="hidden rounded-lg text-right transition hover:opacity-80 sm:block">
                         <p class="max-w-44 truncate text-sm font-semibold text-slate-800">{{ auth()->user()->name }}</p>
                         <p class="text-xs text-slate-500">{{ auth()->user()->role?->label() }}</p>
                         @if (auth()->user()->companies->count() > 1)
                             <p class="mt-0.5 text-xs text-slate-400">Компания: {{ auth()->user()->company?->name }}</p>
                         @endif
-                    </div>
+                    </a>
                     @if (auth()->user()->companies->count() > 1)
                         <form method="POST" action="{{ route('company.switch') }}" class="flex items-center">
                             @csrf
@@ -108,7 +108,7 @@
 
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         @if (session('status') || $errors->any())
-            <div class="pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3 sm:w-full">
+            <div class="pointer-events-none fixed top-36 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3 sm:w-full lg:top-24">
                 @if (session('status'))
                     <div data-toast data-toast-delay="5000" role="status" aria-live="polite" aria-atomic="true"
                          class="toast toast-enter pointer-events-auto flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-lg shadow-emerald-900/5">
@@ -127,7 +127,7 @@
 
                 @if ($errors->any())
                     <div data-toast data-toast-delay="8000" role="alert" aria-live="assertive" aria-atomic="true"
-                         class="toast toast-enter pointer-events-auto flex max-h-[calc(100vh-2rem)] items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-lg shadow-rose-900/5">
+                         class="toast toast-enter pointer-events-auto flex max-h-[calc(100vh-10rem)] items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-lg shadow-rose-900/5 lg:max-h-[calc(100vh-7rem)]">
                         <svg aria-hidden="true" class="mt-0.5 h-5 w-5 shrink-0 text-rose-600" viewBox="0 0 20 20" fill="none">
                             <path d="M10 6.5v4.25M10 13.75h.01M10 3.5 2.75 16h14.5L10 3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
