@@ -20,12 +20,30 @@ class TicketController extends Controller
 
         $companyId = $request->integer('company_id') ?: null;
 
+        $sort = $request->string('sort')->toString();
+
+        if (! in_array($sort, ['priority_desc', 'priority_asc', 'status_asc', 'status_desc'], true)) {
+            $sort = null;
+        }
+
         $tickets = Ticket::query()
+            ->select('tickets.*')
             ->with(['company', 'status', 'priority', 'requester', 'assignee'])
             ->when($companyId, fn ($query) => $query->where('company_id', $companyId))
             ->when($request->integer('status_id'), fn ($query, $statusId) => $query->where('status_id', $statusId))
             ->when($request->integer('priority_id'), fn ($query, $priorityId) => $query->where('priority_id', $priorityId))
-            ->recent()
+            ->when($sort !== null, function ($query) use ($sort) {
+                $query->leftJoin('ticket_priorities', 'ticket_priorities.id', '=', 'tickets.priority_id')
+                    ->leftJoin('ticket_statuses', 'ticket_statuses.id', '=', 'tickets.status_id');
+
+                return match ($sort) {
+                    'priority_desc' => $query->orderByDesc('ticket_priorities.level')->orderByDesc('tickets.id'),
+                    'priority_asc' => $query->orderBy('ticket_priorities.level')->orderByDesc('tickets.id'),
+                    'status_asc' => $query->orderBy('ticket_statuses.sort_order')->orderByDesc('tickets.id'),
+                    'status_desc' => $query->orderByDesc('ticket_statuses.sort_order')->orderByDesc('tickets.id'),
+                };
+            })
+            ->when($sort === null, fn ($query) => $query->recent())
             ->paginate(25)
             ->withQueryString();
 

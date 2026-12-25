@@ -109,6 +109,82 @@ class AppAdminPanelTest extends TestCase
             ->assertSee('Closed');
     }
 
+    public function test_app_admin_can_sort_all_tickets_by_priority(): void
+    {
+        $this->createDefaultTicket();
+
+        $this->useDefaultCompany();
+        $requester = User::where('email', 'user@example.com')->firstOrFail();
+
+        app(TicketService::class)->create([
+            'title' => 'Критический тикет',
+            'description' => 'Описание',
+            'requester_id' => $requester->id,
+            'priority_id' => TicketPriority::where('name', 'Critical')->value('id'),
+        ], $requester);
+
+        $company = Company::factory()->create(['name' => 'ForeignCo']);
+
+        app(CompanyContext::class)->run($company, function (): void {
+            TicketStatus::factory()->create(['name' => 'New', 'sort_order' => 1]);
+            TicketPriority::factory()->create(['name' => 'Low', 'level' => 1]);
+
+            $requester = User::factory()->create([
+                'role_id' => Role::where('name', Role::USER)->value('id'),
+            ]);
+
+            app(TicketService::class)->create([
+                'title' => 'Зарубежный низкий тикет',
+                'description' => 'Описание',
+                'requester_id' => $requester->id,
+                'priority_id' => TicketPriority::where('name', 'Low')->value('id'),
+            ], $requester);
+        });
+
+        $this->clearCompanyContext();
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index', ['sort' => 'priority_desc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Критический тикет', 'Тикет основной компании', 'Зарубежный низкий тикет']);
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index', ['sort' => 'priority_asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Зарубежный низкий тикет', 'Тикет основной компании', 'Критический тикет']);
+    }
+
+    public function test_app_admin_can_sort_all_tickets_by_status(): void
+    {
+        $closedTicket = $this->createDefaultTicket();
+
+        $this->useDefaultCompany();
+        $requester = User::where('email', 'user@example.com')->firstOrFail();
+
+        $newTicket = app(TicketService::class)->create([
+            'title' => 'Новый тикет',
+            'description' => 'Описание',
+            'requester_id' => $requester->id,
+            'priority_id' => TicketPriority::where('name', 'Normal')->value('id'),
+        ], $requester);
+
+        $closedTicket->update([
+            'status_id' => TicketStatus::where('name', 'Closed')->value('id'),
+        ]);
+
+        $this->clearCompanyContext();
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index', ['sort' => 'status_asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Новый тикет', 'Тикет основной компании']);
+
+        $this->actingAs($this->appAdmin())
+            ->get(route('admin.tickets.index', ['sort' => 'status_desc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Тикет основной компании', 'Новый тикет']);
+    }
+
     public function test_app_admin_without_company_gets_admin_panel_after_login(): void
     {
         $admin = User::factory()->create([

@@ -9,10 +9,10 @@
     <div>
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">Администрирование</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Все заявки</h1>
-        <p class="mt-2 text-sm text-slate-500">Заявки всех компаний с фильтрами по компании, статусу и приоритету.</p>
+        <p class="mt-2 text-sm text-slate-500">Заявки всех компаний с фильтрами по компании, статусу и приоритету и сортировкой по статусу или приоритету.</p>
     </div>
 
-    <form method="GET" action="{{ route('admin.tickets.index') }}" class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-5 sm:p-6">
+    <form method="GET" action="{{ route('admin.tickets.index') }}" class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4 sm:p-6">
         <div>
             <label for="company_id" class="mb-1.5 block text-xs font-medium text-slate-600">Компания</label>
             <select id="company_id" name="company_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
@@ -40,7 +40,17 @@
                 @endforeach
             </select>
         </div>
-        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-2 lg:justify-end">
+        <div>
+            <label for="sort" class="mb-1.5 block text-xs font-medium text-slate-600">Сортировка</label>
+            <select id="sort" name="sort" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+                <option value="">По умолчанию (сначала новые)</option>
+                <option value="priority_desc" @selected(request('sort') === 'priority_desc')>Приоритет: сначала высокий</option>
+                <option value="priority_asc" @selected(request('sort') === 'priority_asc')>Приоритет: сначала низкий</option>
+                <option value="status_asc" @selected(request('sort') === 'status_asc')>Статус: по порядку</option>
+                <option value="status_desc" @selected(request('sort') === 'status_desc')>Статус: обратный порядок</option>
+            </select>
+        </div>
+        <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-4 lg:justify-end">
             <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 Показать
             </button>
