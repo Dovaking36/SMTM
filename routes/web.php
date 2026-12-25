@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\TicketController as AdminTicketController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CompanyController;
@@ -10,11 +11,14 @@ use App\Http\Controllers\CompanyDictionaryController;
 use App\Http\Controllers\CompanySlaController;
 use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\KnowledgeBaseController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/tickets');
+Route::get('/kolya', fn () => 'коля лох')->name('kolya');
+Route::post('/payments/yookassa/webhook', [PaymentController::class, 'webhook'])->name('payment.webhook');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -27,11 +31,23 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
+Route::middleware('auth')->group(function (): void {
+    Route::post('/payments/yookassa', [PaymentController::class, 'create'])->name('payment.create');
+    Route::get('/payments/yookassa/return', [PaymentController::class, 'return'])->name('payment.return');
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
 Route::get('/account', function () {
     return view('account.no-company');
-})->middleware(['auth', 'tenant'])->name('account.no-company');
+})->middleware(['auth', 'verified', 'tenant'])->name('account.no-company');
 
-Route::middleware(['auth', 'tenant'])->group(function (): void {
+Route::middleware(['auth', 'verified', 'tenant'])->group(function (): void {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 

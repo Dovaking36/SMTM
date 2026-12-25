@@ -39,6 +39,7 @@ class CompanyUserController extends Controller
 
         $data = $request->validate([
             'email' => ['required', 'string', 'email'],
+            'role_id' => ['required', Rule::exists('roles', 'id')->where(fn ($query) => $query->whereIn('name', [Role::EMPLOYEE, Role::USER]))],
         ]);
 
         $target = User::query()
@@ -48,7 +49,13 @@ class CompanyUserController extends Controller
 
         if ($target === null) {
             throw ValidationException::withMessages([
-                'email' => 'Пользователь с таким email не найден.',
+                'email' => 'Пользователь с таким email не найден. Сначала он должен зарегистрироваться.',
+            ]);
+        }
+
+        if ($target->isAppAdmin()) {
+            throw ValidationException::withMessages([
+                'email' => 'Нельзя добавить администратора приложения как участника компании.',
             ]);
         }
 
@@ -60,9 +67,10 @@ class CompanyUserController extends Controller
 
         $target->companies()->attach($company->id);
 
-        if ((int) $target->company_id !== (int) $company->id) {
-            DB::table('users')->where('id', $target->id)->update(['company_id' => $company->id]);
-        }
+        DB::table('users')->where('id', $target->id)->update([
+            'company_id' => $company->id,
+            'role_id' => $data['role_id'],
+        ]);
 
         return redirect()
             ->route('companies.users', $company)

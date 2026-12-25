@@ -19,7 +19,7 @@ class CompanyPolicy
 
     public function create(User $user): bool
     {
-        return $user->isAppAdmin();
+        return $user->isAppAdmin() || ($user->is_active && $user->company_id === null);
     }
 
     public function update(User $user, Company $company): bool

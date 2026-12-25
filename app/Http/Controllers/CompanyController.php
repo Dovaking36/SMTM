@@ -63,7 +63,16 @@ class CompanyController extends Controller
             'name' => ['required', 'string', 'max:150', Rule::unique('companies', 'name')],
         ]);
 
-        $this->companies->create($data);
+        $user = $request->user();
+        $owner = $user->isAppAdmin() ? null : $user;
+        $company = $this->companies->create($data, $owner);
+
+        if ($owner !== null) {
+            $user->refresh();
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('companies.show', $company)->with('status', 'Компания создана. Вы назначены администратором.');
+        }
 
         return redirect()->route('companies.index')->with('status', 'Компания создана.');
     }

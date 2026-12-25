@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'yookassa' => [
+        'shop_id' => env('YOOKASSA_SHOP_ID'),
+        'secret_key' => env('YOOKASSA_SECRET_KEY'),
+        'amount' => env('YOOKASSA_AMOUNT', '100.00'),
+        'currency' => env('YOOKASSA_CURRENCY', 'RUB'),
+        'description' => env('YOOKASSA_DESCRIPTION', 'Оплата SMTM'),
+    ],
+
 ];

@@ -30,7 +30,7 @@ class EnsureCompanyContext
         }
 
         if ($user->company_id === null) {
-            if ($request->routeIs('account.no-company')) {
+            if ($request->routeIs('account.no-company', 'companies.create', 'companies.store', 'profile.edit', 'profile.update', 'logout')) {
                 return $next($request);
             }
 
@@ -67,7 +67,7 @@ class EnsureCompanyContext
      */
     private function handleAppAdmin(Request $request, User $user, Closure $next): Response
     {
-        if ($request->is('admin*') || $request->is('companies*') || $request->routeIs('company.switch') || $request->routeIs('profile.*')) {
+        if ($request->is('admin*') || $request->is('companies*') || $request->routeIs('company.switch') || $request->routeIs('profile.*') || $request->routeIs('kolya')) {
             return $next($request);
         }
 

@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\Role;
+use App\Models\TicketCategory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class CompanyService
@@ -14,19 +17,30 @@ class CompanyService
     /**
      * @param  array{name: string, is_active?: bool}  $data
      */
-    public function create(array $data): Company
+    public function create(array $data, ?User $owner = null): Company
     {
-        return DB::transaction(function () use ($data): Company {
+        return DB::transaction(function () use ($data, $owner): Company {
             $company = Company::query()->create([
                 'name' => $data['name'],
                 'is_active' => $data['is_active'] ?? true,
+                'owner_id' => $owner?->id,
             ]);
 
             $this->context->run($company, function (): void {
                 $this->seedDefaultDictionaries();
             });
 
-            return $company;
+            if ($owner !== null) {
+                $adminRoleId = Role::query()->where('name', Role::ADMIN)->value('id');
+                $owner->companies()->syncWithoutDetaching([$company->id]);
+
+                DB::table('users')->where('id', $owner->id)->update([
+                    'company_id' => $company->id,
+                    'role_id' => $adminRoleId ?? $owner->role_id,
+                ]);
+            }
+
+            return $company->refresh();
         });
     }
 
@@ -65,6 +79,26 @@ class CompanyService
 
         foreach ($priorities as $priority) {
             TicketPriority::firstOrCreate(['name' => $priority['name']], $priority);
+        }
+
+        $categories = [
+            ['name' => 'Hardware', 'parent' => null],
+            ['name' => 'Laptop', 'parent' => 'Hardware'],
+            ['name' => 'Software', 'parent' => null],
+            ['name' => 'Windows', 'parent' => 'Software'],
+            ['name' => 'Network', 'parent' => null],
+            ['name' => 'Wi-Fi', 'parent' => 'Network'],
+        ];
+
+        foreach ($categories as $category) {
+            $parentId = $category['parent'] === null
+                ? null
+                : TicketCategory::query()->where('name', $category['parent'])->whereNull('parent_id')->value('id');
+
+            TicketCategory::query()->firstOrCreate([
+                'name' => $category['name'],
+                'parent_id' => $parentId,
+            ]);
         }
     }
 }

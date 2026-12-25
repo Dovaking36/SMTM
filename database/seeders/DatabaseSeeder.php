@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Company;
 use App\Models\Role;
+use App\Models\Scopes\CompanyScope;
 use App\Models\TicketCategory;
 use App\Models\TicketPriority;
 use App\Models\TicketStatus;
@@ -102,13 +103,14 @@ class DatabaseSeeder extends Seeder
             ];
 
             foreach ($accounts as $account) {
-                $user = User::updateOrCreate(
+                $user = User::withoutGlobalScope(CompanyScope::class)->updateOrCreate(
                     ['email' => $account['email']],
                     [
                         'role_id' => Role::where('name', $account['role'])->value('id'),
                         'name' => $account['name'],
                         'password_hash' => Hash::make('password'),
                         'is_active' => true,
+                        'email_verified_at' => now(),
                     ],
                 );
 

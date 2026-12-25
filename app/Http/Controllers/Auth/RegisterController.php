@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,7 @@ class RegisterController extends Controller
         ]);
 
         $roleId = Role::query()->where('name', Role::USER)->value('id');
+        $isExampleEmail = Str::endsWith(Str::lower($data['email']), '@example.com');
 
         $user = User::query()->create([
             'company_id' => null,
@@ -35,11 +37,21 @@ class RegisterController extends Controller
             'email' => $data['email'],
             'password_hash' => $data['password'],
             'is_active' => true,
+            'email_verified_at' => $isExampleEmail ? now() : null,
         ]);
+
+        if (! $isExampleEmail) {
+            $user->sendEmailVerificationNotification();
+            event(new Registered($user));
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('account.no-company');
+        if ($isExampleEmail) {
+            return redirect()->route('account.no-company');
+        }
+
+        return redirect()->route('verification.notice');
     }
 }

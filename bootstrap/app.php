@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => EnsureCompanyContext::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            '/payments/yookassa/webhook',
+        ]);
+
         $middleware->appendToPriorityList(
             AuthenticatesRequests::class,
             EnsureCompanyContext::class,

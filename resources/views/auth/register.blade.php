@@ -12,7 +12,7 @@
         </div>
         <p class="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">SMTM Service Desk</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Регистрация</h1>
-        <p class="mt-2 text-sm text-slate-500">Создайте аккаунт — администратор компании добавит вас по email.</p>
+        <p class="mt-2 text-sm text-slate-500">Создайте аккаунт, затем создайте компанию или дождитесь приглашения по email.</p>
     </div>
 
     <form method="POST" action="{{ route('register.store') }}" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">

@@ -40,10 +40,12 @@ class CompanyUsersTest extends TestCase
             'email' => 'target@example.com',
             'company_id' => $otherCompany->id,
         ]);
+        $employeeRole = Role::where('name', Role::EMPLOYEE)->firstOrFail();
 
         $this->actingAs($this->companyAdmin())
             ->post(route('companies.users.store', $company), [
                 'email' => 'target@example.com',
+                'role_id' => $employeeRole->id,
             ])
             ->assertRedirect(route('companies.users', $company))
             ->assertSessionHas('status');
@@ -56,6 +58,7 @@ class CompanyUsersTest extends TestCase
         $target->refresh();
 
         $this->assertSame($company->id, $target->company_id);
+        $this->assertSame($employeeRole->id, $target->role_id);
         $this->assertTrue($target->companies()->whereKey($otherCompany->id)->exists());
         $this->assertTrue($target->companies()->whereKey($company->id)->exists());
     }
@@ -63,10 +66,12 @@ class CompanyUsersTest extends TestCase
     public function test_unknown_email_is_rejected(): void
     {
         $company = Company::where('name', 'SMTM')->firstOrFail();
+        $userRole = Role::where('name', Role::USER)->firstOrFail();
 
         $this->actingAs($this->companyAdmin())
             ->post(route('companies.users.store', $company), [
                 'email' => 'nobody@example.com',
+                'role_id' => $userRole->id,
             ])
             ->assertSessionHasErrors('email');
     }
@@ -74,10 +79,12 @@ class CompanyUsersTest extends TestCase
     public function test_duplicate_membership_is_rejected(): void
     {
         $company = Company::where('name', 'SMTM')->firstOrFail();
+        $userRole = Role::where('name', Role::USER)->firstOrFail();
 
         $this->actingAs($this->companyAdmin())
             ->post(route('companies.users.store', $company), [
                 'email' => 'user@example.com',
+                'role_id' => $userRole->id,
             ])
             ->assertSessionHasErrors('email');
     }
@@ -92,7 +99,10 @@ class CompanyUsersTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($employee)
-            ->post(route('companies.users.store', $company), ['email' => 'user@example.com'])
+            ->post(route('companies.users.store', $company), [
+                'email' => 'user@example.com',
+                'role_id' => Role::where('name', Role::USER)->value('id'),
+            ])
             ->assertForbidden();
     }
 

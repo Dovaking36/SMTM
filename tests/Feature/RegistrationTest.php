@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -112,6 +115,7 @@ class RegistrationTest extends TestCase
     {
         $company = Company::where('name', 'SMTM')->firstOrFail();
         $admin = User::where('email', 'company@example.com')->firstOrFail();
+        $userRole = Role::where('name', Role::USER)->firstOrFail();
 
         User::factory()->create([
             'company_id' => null,
@@ -121,15 +125,47 @@ class RegistrationTest extends TestCase
         $this->actingAs($admin)
             ->post(route('companies.users.store', $company), [
                 'email' => 'newbie@example.com',
+                'role_id' => $userRole->id,
             ])
             ->assertRedirect(route('companies.users', $company));
 
         $user = User::where('email', 'newbie@example.com')->firstOrFail();
 
         $this->assertSame($company->id, $user->company_id);
+        $this->assertSame($userRole->id, $user->role_id);
 
         $this->actingAs($user)
             ->get('/tickets')
             ->assertOk();
+    }
+
+    public function test_example_com_user_is_auto_verified_on_registration(): void
+    {
+        $this->post('/register', [
+            'email' => 'demo@example.com',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertRedirect(route('account.no-company'));
+
+        $user = User::where('email', 'demo@example.com')->firstOrFail();
+
+        $this->assertNotNull($user->email_verified_at);
+    }
+
+    public function test_non_example_com_user_must_verify_email(): void
+    {
+        Notification::fake();
+
+        $this->post('/register', [
+            'email' => 'person@gmail.com',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
+        ])->assertRedirect(route('verification.notice'));
+
+        $user = User::where('email', 'person@gmail.com')->firstOrFail();
+
+        $this->assertNull($user->email_verified_at);
+        $this->actingAs($user)->get(route('account.no-company'))->assertRedirect(route('verification.notice'));
+        Notification::assertSentTo($user, VerifyEmail::class);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -21,13 +22,14 @@ use Illuminate\Notifications\Notifiable;
     'department_id',
     'name',
     'email',
+    'email_verified_at',
     'password_hash',
     'phone',
     'is_active',
     'last_login_at',
 ])]
 #[Hidden(['password_hash', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use BelongsToCompany, HasFactory, Notifiable;
@@ -43,6 +45,7 @@ class User extends Authenticatable
     {
         return [
             'password_hash' => 'hashed',
+            'email_verified_at' => 'datetime',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
             'created_at' => 'datetime',

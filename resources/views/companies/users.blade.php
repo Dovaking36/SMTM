@@ -21,13 +21,22 @@
     <form method="POST" action="{{ route('companies.users.store', $company) }}" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         @csrf
 
-        <div class="space-y-4 p-5 sm:p-7">
+        <div class="grid gap-4 p-5 sm:grid-cols-2 sm:p-7">
             <div>
                 <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">Email пользователя <span class="text-rose-600">*</span></label>
                 <input id="email" name="email" type="email" value="{{ old('email') }}" required
                        placeholder="user@example.com"
                        class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
-                <p class="mt-1.5 text-xs text-slate-500">Пользователь должен иметь аккаунт. После добавления его активной компанией станет «{{ $company->name }}».</p>
+                <p class="mt-1.5 text-xs text-slate-500">Пользователь должен уже быть зарегистрирован.</p>
+            </div>
+            <div>
+                <label for="role_id" class="mb-1.5 block text-sm font-medium text-slate-700">Роль в компании <span class="text-rose-600">*</span></label>
+                <select id="role_id" name="role_id" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
+                    @foreach ($roles->whereIn('name', [\App\Models\Role::USER, \App\Models\Role::EMPLOYEE]) as $role)
+                        <option value="{{ $role->id }}" @selected((string) old('role_id') === (string) $role->id)>{{ $role->label() }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1.5 text-xs text-slate-500">Пароль пользователя не меняется.</p>
             </div>
         </div>
 

@@ -266,5 +266,17 @@
         @yield('content')
     </main>
 </div>
+
+@auth
+    <form method="POST" action="{{ route('payment.create') }}" class="fixed bottom-5 right-5 z-40">
+        @csrf
+        <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-900/20 transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2" title="Оплатить через ЮKassa">
+            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="none">
+                <path d="M3.5 6.5h13v7h-13v-7Zm0 3h13M6 11h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Оплатить
+        </button>
+    </form>
+@endauth
 </body>
 </html>
